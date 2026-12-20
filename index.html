@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patient Zero</title>
+<meta name="description" content="A spooky party game for 8-12 players on their own phones. A virus spreads around the circle - find the Infectors before it reaches you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Rubik:wght@400;600;800&family=Noto+Sans+KR:wght@400;700;800&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080b09;--panel:#111713;--line:#26312a;--ink:#e3ebe4;--dim:#8f9c92;--tox:#9dff5c;--blood:#ff4545;--gold:#ffd447}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#173a20 0%,var(--bg) 60%) fixed var(--bg);color:var(--ink);font:16px/1.5 Rubik,'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.creep{font-family:Creepster,Rubik,cursive;font-weight:400;letter-spacing:.03em;line-height:1.05;margin:0}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:#26312a;color:var(--ink)}
+button.go{background:var(--tox);color:#061005}button.red{background:var(--blood);color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,[data-seat]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#0b100d;color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:0 16px 140px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.panel h3{font-size:26px;margin-bottom:8px;color:var(--tox)}
+.dim{color:var(--dim)}.small{font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+html[lang=ko] h1,html[lang=ko] h2,html[lang=ko] h3,html[lang=ko] .brand,html[lang=ko] .ovt{font-family:Creepster,'Black Han Sans',sans-serif;letter-spacing:0}
+#lang{position:fixed;top:8px;right:8px;z-index:15;display:flex;gap:6px;align-items:center;min-height:38px;padding:4px 10px;border-radius:999px;background:#1a221dee;border:1px solid var(--line);font-size:20px;line-height:1}
+#lang span{opacity:.35;filter:grayscale(.5)}
+html[lang=en] #lang [data-l=en],html[lang=ko] #lang [data-l=ko]{opacity:1;filter:none}
+</style>
+</head>
+<body>
+<button id="lang" data-act="lang" aria-label="Language" title="English / 한국어"><span data-l="en">🇬🇧</span><span data-l="ko">🇰🇷</span></button>
+<main id="app">
+<section style="padding-top:60px;text-align:center">
+<h1 style="font-size:52px;color:var(--tox)">Patient Zero</h1>
+<p class="dim">Loading…</p>
+</section>
+</main>
+
+<style>
+.home{text-align:center;padding-top:36px}
+.home h1{font-size:clamp(48px,14vw,76px);color:var(--tox);text-shadow:0 0 24px #9dff5c55}
+.home .tag{font-size:18px;color:var(--dim);margin:8px 0 6px}
+.home .germ{width:150px;height:150px;margin:10px auto 0;display:block}
+.home label{display:block;text-align:left;font-weight:600;margin:12px 0 6px}
+.or{color:var(--dim);margin:6px 0;font-size:14px}
+.code-in{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:800}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.rules li{margin:6px 0}.rules b{color:var(--tox)}
+</style>
+
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 92px 10px 16px;margin:0 -16px;background:#080b09ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .brand{font-family:Creepster,cursive;color:var(--tox);font-size:24px}
+.top .rnd{font-weight:800}
+#clock{font-weight:800;font-variant-numeric:tabular-nums;font-size:20px;background:#1a221d;padding:4px 12px;border-radius:10px}
+#clock.late{color:#fff;background:var(--blood)}
+.ring{width:100%;max-width:460px;display:block;margin:6px auto 0}
+.seat circle.b{fill:#17201a;stroke:#3a4a3f;stroke-width:3}
+.seat .num{fill:var(--ink);font:800 24px Rubik,sans-serif;text-anchor:middle}
+.seat .nm{fill:var(--dim);font:600 13px Rubik,sans-serif;text-anchor:middle}
+.seat.mine circle.b{stroke:var(--tox);stroke-width:5}
+.seat.dead circle.b{fill:#2b0c0c;stroke:#6b1d1d}
+.seat.dead .num{fill:#8a5050}
+.seat .x{stroke:var(--blood);stroke-width:5;stroke-linecap:round}
+.seat .rl{fill:#ff8a8a;font:800 12px Rubik,sans-serif;text-anchor:middle}
+.seat .rd{fill:var(--tox)}
+.seat.pick{cursor:pointer}
+.seat.pick circle.b{stroke:var(--gold);stroke-width:5;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.3}}
+.germ-c{animation:spin 30s linear infinite;transform-origin:200px 200px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.armbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#3a2f08;border:2px solid var(--gold);border-radius:14px;padding:8px 8px 8px 14px;font-weight:700;margin-top:6px}
+.armbar button{flex:none}
+.hint{text-align:center;margin:4px 0 0;font-size:14px}
+</style>
+
+<style>
+.who{display:flex;align-items:center;gap:12px}
+.who .big{font:800 40px Rubik,sans-serif;color:var(--tox);line-height:1}
+.peek{width:100%;margin-top:12px;min-height:64px;background:#1d2620;border:2px dashed #3d4e42;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.card{display:none;margin-top:10px;border-radius:16px;padding:16px;background:#0b0f0c;border:2px solid var(--tox)}
+.card.show{display:block}
+.card.INF{border-color:var(--blood)}.card.SHER,.card.MAR{border-color:var(--gold)}
+.card h2{font-size:40px}.card .code{font:800 34px Rubik,sans-serif;letter-spacing:.25em;color:var(--gold)}
+.pad-disp{font-size:30px;letter-spacing:.4em;text-align:center;margin:6px 0 10px;color:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:320px;margin:0 auto}
+.pad button{min-height:56px;font-size:22px}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:84px;padding:12px;border:2px solid #34443a;background:#18211b}
+.pow b{font-size:20px;letter-spacing:.04em}.pow span{font-size:13px;color:var(--dim);font-weight:400}
+.pow.kill b,.pow.infect b{color:var(--blood)}.pow.cure b,.pow.test b,.pow.check b{color:var(--tox)}.pow.report b{color:var(--gold)}
+.notes{margin:12px 0 0;padding:0;list-style:none}
+.notes li{padding:8px 10px;border-left:3px solid var(--gold);background:#16190f;border-radius:6px;margin:6px 0;font-size:15px}
+.roster{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.roster li{padding:8px 10px;border-radius:10px;background:#18211b;font-size:15px;overflow-wrap:anywhere}
+.roster li b{color:var(--tox);font-size:18px}
+.roster li.mine{outline:2px solid var(--tox)}
+.roster li.dead{background:#2b0c0c;color:#b07070;text-decoration:line-through}
+.roster li.dead .rj{text-decoration:none;display:inline-block;color:#ff8a8a;font-size:12px;font-weight:700}
+.log{list-style:none;margin:0;padding:0}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.log li.death{color:#ff9a9a}.log li.count{color:var(--tox)}.log li.over{color:var(--gold);font-weight:700}
+.log .r{display:inline-block;min-width:34px;font-size:12px;color:var(--dim);font-weight:700}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#080b09f2;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:560px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+.foot .in>button{flex:1 1 auto}
+.foot .rdy{flex:1 1 100%}
+.res{width:100%;border-collapse:collapse;font-size:15px}
+.res td,.res th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.res tr.me td{background:#16230f}
+.res .pts{font-weight:800;color:var(--gold);text-align:right}
+.win{font-size:40px;text-align:center;margin:10px 0 4px}
+.plist{list-style:none;padding:0;margin:8px 0 0}
+.plist li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.plist .off{color:var(--dim)}
+.plist button{min-height:36px;padding:4px 10px;flex:none}
+.roomcode{font:800 56px Rubik,sans-serif;letter-spacing:.2em;color:var(--gold);text-align:center;margin:4px 0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;height:24px;min-height:0;flex:none}
+</style>
+
+<div id="ov" class="ov" hidden><div class="ovbox"><svg class="ovskull" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C28 8 14 24 14 44c0 12 6 20 12 25v13c0 4 3 7 7 7h34c4 0 7-3 7-7V69c6-5 12-13 12-25C86 24 72 8 50 8z" fill="currentColor"/><circle cx="35" cy="46" r="10" fill="#000"/><circle cx="65" cy="46" r="10" fill="#000"/><path d="M50 58l-6 10h12z" fill="#000"/><path d="M38 80v9M50 80v9M62 80v9" stroke="#000" stroke-width="4"/></svg><p class="ovk"></p><h2 class="ovt"></h2><p class="ovl"></p><p class="ovs"></p><button id="ovok" class="go">OK</button></div></div>
+<div id="dlg" class="ov dlg" hidden><div class="ovbox"><h2 id="dlgt"></h2><p id="dlgs" class="dim"></p><div class="row"><button id="dlgn">No</button><button id="dlgy" class="red">Yes</button></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button id="chatbtn" hidden aria-label="Chat">💬<span id="chatbadge" hidden></span></button>
+<div id="chat" hidden><div class="chhead"><div class="chtabs" id="chtabs"></div><button data-cact="new" aria-label="New group chat">＋</button><button id="chatx" data-cact="close" aria-label="Close">×</button></div><div id="chbody"></div><div id="chfoot"></div></div>
+<style>
+#chatbtn{position:fixed;right:14px;bottom:150px;z-index:12;width:58px;height:58px;border-radius:50%;font-size:26px;padding:0;background:var(--tox);box-shadow:0 6px 20px #0008}
+#chatbtn[hidden],#chat[hidden]{display:none}
+#chatbadge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--blood);color:#fff;font-size:12px;line-height:22px;padding:0 5px}
+#chat{position:fixed;left:0;right:0;bottom:0;z-index:14;height:min(78vh,640px);max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:#0d130f;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px #000a}
+.chhead{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.chhead>button{flex:none;min-height:40px;padding:4px 12px;font-size:20px}
+.chtabs{flex:1;display:flex;gap:6px;overflow-x:auto}
+.chtabs button{flex:none;min-height:38px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.chtabs button.on{background:var(--tox);color:#061005}
+.chtabs i{font-style:normal;background:var(--blood);color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
+#chbody{flex:1;overflow-y:auto;padding:10px}
+.msg{max-width:85%;margin:6px 0;padding:8px 12px;border-radius:14px;background:#1a231d}
+.msg b{display:block;font-size:12px;color:var(--tox)}
+.msg.me{margin-left:auto;background:#24361d}
+.msg.me b{color:var(--gold)}
+#chfoot{padding:8px;border-top:1px solid var(--line)}
+.chips,.cseats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.chips button,.cseats button{flex:none;min-height:36px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.chips button.on{outline:2px solid var(--gold)}
+.cseats button{background:#3a2f08}
+.comp{display:flex;gap:6px}.comp input{flex:1}.comp button{flex:none}
+.mic.on{background:var(--blood);animation:pulse 1s infinite}
+.gpick h4{margin:0 0 4px;font-size:18px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:2px solid #34443a;background:#18211b;min-height:70px}
+.seg button span{font-size:13px;font-weight:400;color:var(--dim)}
+.seg button.on{border-color:var(--tox);background:#1d2c17}
+</style>
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#000d}
+.ov[hidden]{display:none}
+.ovbox{width:min(440px,100%);text-align:center;background:#120606;border:3px solid var(--blood);border-radius:22px;padding:24px;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.ovskull{width:84px;height:84px;color:var(--blood);display:block;margin:0 auto 6px}
+.ovk{margin:0;font-weight:800;color:var(--dim);font-size:14px}
+.ovt{font-size:44px;color:#fff;margin:6px 0}
+.ovl{font-size:20px;margin:4px 0}.ovs{font:800 26px Rubik,sans-serif;color:var(--blood);margin:8px 0 16px}
+.ov.count .ovbox{background:#07140a;border-color:var(--tox)}.ov.count .ovskull{display:none}.ov.count .ovs{color:var(--tox)}
+.ov.over .ovbox{background:#151204;border-color:var(--gold)}.ov.over .ovskull{color:var(--gold)}.ov.over .ovs{color:var(--gold)}
+.ov.win .ovbox{background:#07140a;border-color:var(--tox)}.ov.win .ovskull{display:none}
+.dlg .ovbox{background:var(--panel);border-color:var(--gold)}.dlg h2{font-size:34px;color:var(--gold);margin-bottom:6px}
+#ovok{width:100%}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:30;background:var(--gold);color:#111;font-weight:700;padding:10px 16px;border-radius:12px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ================= GAME RULES (ENGINE) =================
+   Want to rename jobs? Change the "name" values below. */
+/*ENGINE-START*/
+const MSG=(s,p)=>({s,p});
+const ROLE_INFO={
+  INF:{name:'Infector',short:'Infector',team:'Infectors',desc:'You and your partner are spreading the virus. As a team you get one INFECT and one CURE for the whole game. Each of you can KILL once. You win (4 points each) when everyone except the Infectors and the secret Immune player is dead.'},
+  SHER:{name:'Sheriff',short:'Sheriff',team:'No team',desc:'You can KILL one person every round. You score when both Infectors are dead: 4 points if it happens by round 2, then 3, 2, and 1 point after round 4.'},
+  REP:{name:'Reporter',short:'Reporter',team:'Citizens',desc:'Once every round, pick a living player and find out their job. (The Immune player looks like a normal Citizen to you.)'},
+  SCI:{name:'Scientist',short:'Scientist',team:'Citizens',desc:'Once every round, TEST a player. If they are the secret Immune player, you will find out. But the Immune player must be tested TWICE (by either Scientist) before the Citizens win!'},
+  CIT:{name:'Citizen',short:'Citizen',team:'Citizens',desc:'No special power, but your brain is your weapon. Talk, watch, and help the Sheriff find the Infectors. Psst: one Citizen is secretly Immune to the virus, and even they do not know it.'},
+  MAR:{name:'Martyr',short:'Martyr',team:'No team',desc:'You WANT to die! You score points if you die (by the virus or by a kill), even if your team loses. The earlier you die, the more you get: 4 points by round 2, then 3, 2, and 1 point in round 5. From round 6 you get no points. Be sneaky: if nobody believes you, nobody will kill you.'},
+  IMM:{name:'Immune Citizen',short:'Immune',team:'Citizens',desc:''}
+};
+const SHOW=r=>r==='IMM'?'CIT':r;
+const CIT_TEAM=['REP','SCI','CIT','IMM'];
+function shuffle(a,rnd){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function bySeat(G,s){return G.players.find(p=>p.seat===s)}
+function byId(G,id){return G.players.find(p=>p.id===id)}
+function nextAlive(G,seat,dir){const n=G.players.length;for(let k=1;k<n;k++){const s=((seat-1+dir*k)%n+n)%n+1,p=bySeat(G,s);if(p.alive)return p}return null}
+function addLog(G,text,kind,alert){G.log.push({r:G.round,text,kind});if(alert)G.alerts.push(Object.assign({id:++G.seq,kind},alert))}
+function note(G,p,text){(G.notes[p.id]=G.notes[p.id]||[]).push({r:G.round,text})}
+function noteTeam(G,text){G.players.filter(p=>p.role==='INF').forEach(p=>note(G,p,text))}
+
+const DIFF={
+  easy:{skip:0.02,wrong:0.25,kill:0.4,cure:0.1,noise:1.6,sherT:1.0,blind:0.35},
+  normal:{skip:0.01,wrong:0.1,kill:0.6,cure:0.2,noise:0.9,sherT:1.5,blind:0.2},
+  hard:{skip:0.001,wrong:0.03,kill:0.8,cure:0.3,noise:0.45,sherT:1.8,blind:0.1},
+  impossible:{skip:0,wrong:0,kill:1,cure:0.4,noise:0.15,sherT:2,blind:0.05}
+};
+function seatDist(G,a,b){if(!a||!b)return 0;const n=G.players.length,d=Math.abs(a.seat-b.seat);return Math.min(d,n-d)}
+function makeGame(list,opt,rnd){
+  rnd=rnd||Math.random;
+  const n=list.length;
+  const specials=['INF','INF','SHER','REP','SCI','SCI','IMM'];
+  if(n>=12)specials.push('MAR');
+  const order=shuffle(list.slice(),rnd),used=new Set(),role=new Map();
+  // bots mostly play Citizens: each bot takes a special job only sometimes (BOT_SPECIAL),
+  // but if the humans can't cover the leftover special jobs, bots must take them
+  const pool=shuffle(specials.slice(),rnd),humans=order.filter(p=>!p.bot),bots=order.filter(p=>p.bot);
+  const BOT_SPECIAL=0.2;
+  for(const b of bots){
+    if(pool.length&&(pool.length>humans.length||rnd()<BOT_SPECIAL))role.set(b.id,pool.pop());
+    else role.set(b.id,'CIT');
+  }
+  // humans get whatever special jobs are left, then Citizens
+  const hand=shuffle(pool.concat(Array(humans.length-pool.length).fill('CIT')),rnd);
+  humans.forEach((h,i)=>role.set(h.id,hand[i]));
+  const players=order.map((p,i)=>{let c;do{c=String(1000+Math.floor(rnd()*9000))}while(used.has(c));used.add(c);
+    return {id:p.id,name:p.name,bot:!!p.bot,seat:i+1,role:role.get(p.id),code:c,alive:true,sick:false,sickSince:0,sickBy:[],cured:false,checked:false,killUsed:false,ready:!!p.bot,death:null}});
+  const G={players,round:1,diff:opt.diff||'normal',roundMs:opt.roundMin*60000,maxRounds:opt.maxRounds||10,endsAt:opt.now+opt.roundMin*60000,
+    virus:{used:false,zero:0,fronts:[]},cureUsed:false,pr:{sher:false,rep:{},sci:{}},notes:{},log:[],alerts:[],seq:0,lastSick:null,over:null,
+    sus:{},threat:{},mem:{},events:[]};
+  addLog(G,MSG('Round 1 begins. Sit in a circle in seat-number order (after the last seat comes #1 again).'),'info');
+  return G;
+}
+
+/* bots: they vote among themselves (majority) using what was said in chat (G.sus), then do their jobs.
+   They never vote to end the round. */
+function botVote(G,rnd){
+  const D=DIFF[G.diff]||DIFF.normal,alive=G.players.filter(p=>p.alive),tally={},sus=G.sus||{};
+  for(const v of alive.filter(p=>p.bot)){
+    const c=alive.filter(p=>p!==v&&!(v.role==='INF'&&p.role==='INF'));
+    let best=null,bs=-1e9;
+    for(const p of c){const sc=(sus[p.seat]||0)+(v.role==='INF'&&!p.bot?.7:0)+rnd()*D.noise;if(sc>bs){bs=sc;best=p}}
+    if(best)tally[best.seat]=(tally[best.seat]||0)+1;
+  }
+  let best=null,n=0;
+  for(const s in tally){if(tally[s]>n||(tally[s]===n&&rnd()<.5)){best=+s;n=tally[s]}}
+  return best?bySeat(G,best):null;
+}
+function botTurn(G,rnd){
+  if(G.over)return;
+  const D=DIFF[G.diff]||DIFF.normal,bots=G.players.filter(p=>p.alive&&p.bot);
+  if(!bots.length)return;
+  G.sus=G.sus||{};G.threat=G.threat||{};G.mem=G.mem||{};G.events=G.events||[];
+  const vote=botVote(G,rnd),living=()=>G.players.filter(p=>p.alive),others=p=>living().filter(q=>q!==p);
+  const pick=l=>l.length?l[Math.floor(rnd()*l.length)]:null;
+  const top=(l,f)=>{let b=null,bs=-1e9;for(const p of l){const v=f(p)+rnd()*D.noise*.5;if(v>bs){bs=v;b=p}}return b};
+  for(const b of bots){
+    if(!b.alive||G.over||rnd()<D.skip)continue; // a skipped job; infect/kill/cure roll over to a later round
+    const mistake=rnd()<D.wrong,mem=G.mem[b.id]=G.mem[b.id]||{seen:{}};
+    if(b.role==='REP'){
+      const c=others(b).filter(q=>!(q.seat in mem.seen));
+      const t=mistake?pick(others(b)):top(c.length?c:others(b),q=>G.sus[q.seat]||0);
+      if(t&&act(G,b.id,'report',t.seat).ok){mem.seen[t.seat]=SHOW(t.role);G.events.push({type:'report',by:b.seat,seat:t.seat,role:SHOW(t.role)})}
+    }else if(b.role==='SCI'){
+      let t=mem.imm&&bySeat(G,mem.imm).alive?bySeat(G,mem.imm):null;
+      if(!t){const c=others(b).filter(q=>!(q.seat in mem.seen));t=mistake?pick(others(b)):pick(c.length?c:others(b))}
+      if(t&&act(G,b.id,'test',t.seat).ok){mem.seen[t.seat]=1;if(t.role==='IMM'&&!mem.imm){mem.imm=t.seat;G.events.push({type:'imm',by:b.seat,seat:t.seat})}}
+    }else if(b.role==='SHER'&&G.round>=2){
+      let t=vote&&vote!==b&&vote.alive&&((G.sus[vote.seat]||0)>=D.sherT||rnd()<D.blind)?vote:null; // sometimes kills no one
+      if(t&&mistake)t=pick(others(b));
+      if(t)act(G,b.id,'kill',t.seat);
+    }else if(b.role==='INF'){
+      const partner=G.players.find(q=>q.role==='INF'&&q!==b),c=others(b).filter(q=>q.role!=='INF');
+      if(!G.virus.used){
+        // smart: start the virus as far from the Infectors as possible
+        const t=(G.diff==='easy'||mistake)?pick(c):c.slice().sort((x,y)=>seatDist(G,y,partner)+seatDist(G,y,b)-seatDist(G,x,partner)-seatDist(G,x,b)+(rnd()-.5)*.5)[0];
+        if(t)act(G,b.id,'infect',t.seat);
+      }else if(!b.killUsed&&G.round>=2){
+        // kill whoever is most dangerous (claimed Reporter, accused an Infector), else follow the vote
+        const th=top(c,q=>G.threat[q.seat]||0),hot=th&&(G.threat[th.seat]||0)>=2;
+        if(hot?rnd()<(G.diff==='easy'?.5:1):rnd()<D.kill*.5){
+          const t=mistake?pick(c):(hot?th:(vote&&vote.role!=='INF'&&vote!==b?vote:pick(c)));
+          if(t)act(G,b.id,'kill',t.seat);
+        }
+      }
+      if(!G.cureUsed&&G.round>=2){
+        const sickInf=G.players.find(q=>q.alive&&q.role==='INF'&&q.sick);
+        if(sickInf&&G.diff!=='easy')act(G,b.id,'cure',sickInf.seat);
+        else if(G.round>=3&&rnd()<D.cure){const t=pick(living().filter(q=>q.sick&&q.role!=='INF'));if(t)act(G,b.id,'cure',t.seat)}
+      }
+    }
+  }
+}
+
+function die(G,p,cause){
+  if(!p.alive)return;
+  p.alive=false;p.death={round:G.round,cause};
+  const virus=cause==='virus',pr={seat:p.seat,name:p.name,role:SHOW(p.role)};
+  addLog(G,MSG(virus?'#{seat} {name} died from the virus. They were the {role}.':'#{seat} {name} was killed. They were the {role}.',pr),'death',
+    {kicker:MSG(virus?'THE VIRUS GOT THEM':'SOMEONE STRUCK IN THE DARK'),title:`#${p.seat} ${p.name}`,line:MSG(virus?'died from the virus':'has been killed'),sub:MSG('They were the {ROLE}',{ROLE:SHOW(p.role)})});
+}
+
+function finish(G,winner,reason,sheriffScores){
+  if(G.over)return;
+  const sherPts=G.round<=2?4:G.round===3?3:G.round===4?2:1,scores={};
+  for(const p of G.players){
+    let s=0;
+    if(winner==='cit'&&CIT_TEAM.includes(p.role))s=1;
+    if(winner==='cit'&&p.role==='SHER'&&sheriffScores)s=sherPts;
+    if(winner==='inf'&&p.role==='INF')s=4;
+    if(p.role==='MAR'&&!p.alive){const r=p.death.round;s=r<=2?4:r===3?3:r===4?2:r===5?1:0}
+    scores[p.id]=s;
+  }
+  G.over={winner,reason,scores};
+  const head=MSG(winner==='cit'?'CITIZENS WIN':winner==='inf'?'INFECTORS WIN':'DRAW');
+  addLog(G,MSG('Game over: {head}. {reason}',{head,reason}),'over',{kicker:MSG('GAME OVER'),title:head,line:reason,sub:MSG('Check the results!'),win:winner==='cit'});
+}
+
+function checkWin(G){
+  if(G.over)return;
+  const alive=G.players.filter(p=>p.alive);
+  if(!alive.some(p=>p.role==='INF'))return finish(G,'cit',MSG('Both Infectors are gone.'),true);
+  if(!alive.some(p=>p.role!=='INF'&&p.role!=='IMM'))return finish(G,'inf',MSG('The Infectors wiped everyone out.'));
+}
+
+function spread(G){
+  for(const f of G.virus.fronts){
+    if(!f.on)continue;
+    const nx=nextAlive(G,f.pos,f.dir);
+    if(!nx||nx.role==='IMM'||nx.cured||nx.sick){f.on=false;continue}
+    nx.sick=true;nx.sickSince=G.round+1;nx.sickBy=[f.id];f.pos=nx.seat;
+  }
+}
+
+function endRound(G,now){
+  if(G.over)return;
+  const r=G.round;
+  spread(G);
+  const sick=G.players.filter(p=>p.alive&&p.sick).length;
+  G.lastSick=sick;
+  const cnt=MSG(sick===1?'{n} person is sick with the virus.':'{n} people are sick with the virus.',{n:sick});
+  addLog(G,MSG('Round {r} is over. {t}',{r,t:cnt}),'count',{kicker:MSG('END OF ROUND {r}',{r}),title:MSG('{n} sick',{n:sick}),line:cnt,sub:MSG(sick?'Who could it be...?':'Nobody... for now.')});
+  if(r>=G.maxRounds)return finish(G,'draw',MSG('Nobody won after {n} rounds.',{n:G.maxRounds}));
+  G.round=r+1;
+  for(const p of G.players)if(p.alive&&p.sick&&p.sickSince<=G.round-2)die(G,p,'virus');
+  G.pr={sher:false,rep:{},sci:{}};
+  for(const p of G.players)p.ready=p.bot;
+  G.endsAt=now+G.roundMs;
+  const alive=G.players.filter(p=>p.alive).length,sickNow=G.players.filter(p=>p.alive&&p.sick).length;
+  const deadSeats=G.players.filter(p=>!p.alive).map(p=>'#'+p.seat).join(', ');
+  addLog(G,MSG('Round {r} begins. {a} alive, {s} sick with the virus.',{r:G.round,a:alive,s:sickNow}),'info',
+    {kind:'count',kicker:MSG('ROUND {r}',{r:G.round}),title:MSG('{a} alive',{a:alive}),line:MSG('{s} sick with the virus.',{s:sickNow}),sub:deadSeats?MSG('Dead: {d}',{d:deadSeats}):MSG('Nobody has died yet.')});
+  checkWin(G);
+}
+
+function act(G,pid,a,target){
+  const me=byId(G,pid);
+  if(!me)return {err:MSG('You are not in this game.')};
+  if(G.over)return {err:MSG('The game is over.')};
+  if(!me.alive)return {err:MSG('You are dead. You can only watch now.')};
+  if(a==='ready'){me.ready=!me.ready;return {ok:1}}
+  const tg=target!=null?bySeat(G,+target):null;
+  if(['infect','kill','cure','report','test'].includes(a)){
+    if(!tg||!tg.alive)return {err:MSG('Pick a living player.')};
+    if(tg===me&&a!=='cure')return {err:MSG('You cannot pick yourself.')};
+  }
+  switch(a){
+    case 'check':
+      if(me.checked)return {err:MSG('You already used your check.')};
+      me.checked=true;note(G,me,MSG(me.sick?'Self-check: you ARE infected!':'Self-check: you are NOT infected.'));return {ok:1};
+    case 'infect':
+      if(me.role!=='INF')return {err:MSG('Only Infectors can do that.')};
+      if(G.virus.used)return {err:MSG('Your team already used INFECT.')};
+      G.virus.used=true;G.virus.zero=tg.seat;
+      if(tg.role!=='IMM'&&!tg.cured){tg.sick=true;tg.sickSince=G.round;tg.sickBy=['L','R'];
+        G.virus.fronts=[{id:'L',dir:-1,pos:tg.seat,on:true},{id:'R',dir:1,pos:tg.seat,on:true}]}
+      noteTeam(G,MSG('#{a} picked #{b} {name} as patient zero.',{a:me.seat,b:tg.seat,name:tg.name}));return {ok:1};
+    case 'kill':
+      if(me.role==='INF'){if(me.killUsed)return {err:MSG('You already used your KILL.')};me.killUsed=true}
+      else if(me.role==='SHER'){if(G.pr.sher)return {err:MSG('You already killed this round.')};G.pr.sher=true}
+      else return {err:MSG('You cannot kill.')};
+      note(G,me,MSG('You killed #{seat} {name}.',{seat:tg.seat,name:tg.name}));
+      if(me.role==='INF')noteTeam(G,MSG('#{a} killed #{b}.',{a:me.seat,b:tg.seat}));
+      die(G,tg,'kill');checkWin(G);return {ok:1};
+    case 'cure':
+      if(me.role!=='INF')return {err:MSG('Only Infectors can do that.')};
+      if(G.cureUsed)return {err:MSG('Your team already used CURE.')};
+      G.cureUsed=true;
+      if(tg.sick){tg.sick=false;for(const id of tg.sickBy){const f=G.virus.fronts.find(x=>x.id===id);if(f)f.on=false}}
+      tg.cured=true;
+      noteTeam(G,MSG("#{a} cured #{b}. The virus can't spread past them.",{a:me.seat,b:tg.seat}));return {ok:1};
+    case 'report':
+      if(me.role!=='REP')return {err:MSG('Only the Reporter can do that.')};
+      if(G.pr.rep[pid])return {err:MSG('You already reported this round.')};
+      G.pr.rep[pid]=1;note(G,me,MSG('#{seat} {name} is a {role}.',{seat:tg.seat,name:tg.name,role:SHOW(tg.role)}));return {ok:1};
+    case 'test':
+      if(me.role!=='SCI')return {err:MSG('Only Scientists can do that.')};
+      if(G.pr.sci[pid])return {err:MSG('You already tested this round.')};
+      G.pr.sci[pid]=1;
+      if(tg.role==='IMM'){
+        G.immTests=(G.immTests||0)+1;
+        if(G.immTests>=2){note(G,me,MSG('#{seat} is IMMUNE! That is the 2nd positive test.',{seat:tg.seat}));finish(G,'cit',MSG('The Scientists confirmed the Immune player: #{seat} {name}!',{seat:tg.seat,name:tg.name}));return {ok:1}}
+        note(G,me,MSG('#{seat} tested IMMUNE (1 of 2). Someone must test them one more time to confirm.',{seat:tg.seat}));return {ok:1}}
+      note(G,me,MSG('Test: #{seat} {name} is NOT immune.',{seat:tg.seat,name:tg.name}));return {ok:1};
+  }
+  return {err:MSG('Unknown action.')};
+}
+
+function powersFor(G,me){
+  if(!me.alive||G.over)return [];
+  const L=[{k:'check',left:me.checked?0:1}];
+  if(me.role==='INF')L.push({k:'infect',left:G.virus.used?0:1},{k:'kill',left:me.killUsed?0:1},{k:'cure',left:G.cureUsed?0:1});
+  if(me.role==='SHER')L.push({k:'kill',left:G.pr.sher?0:1,perRound:1});
+  if(me.role==='REP')L.push({k:'report',left:G.pr.rep[me.id]?0:1,perRound:1});
+  if(me.role==='SCI')L.push({k:'test',left:G.pr.sci[me.id]?0:1,perRound:1});
+  return L;
+}
+
+function viewFor(G,id,now){
+  const me=id?byId(G,id):null,hum=G.players.filter(p=>p.alive&&!p.bot);
+  const v={phase:G.over?'over':'play',round:G.round,maxRounds:G.maxRounds,remaining:Math.max(0,G.endsAt-now),lastSick:G.lastSick,
+    seats:G.players.map(p=>({seat:p.seat,name:p.name,alive:p.alive,ready:p.ready&&!p.bot,role:G.over?p.role:!p.alive?SHOW(p.role):null})),
+    log:G.log.slice(-80),alerts:G.alerts.slice(-20),ready:hum.filter(p=>p.ready).length,need:hum.length,me:null,
+    over:G.over?{winner:G.over.winner,reason:G.over.reason,rows:G.players.map(p=>({seat:p.seat,name:p.name,role:p.role,alive:p.alive,pts:G.over.scores[p.id],id:p.id===id}))}:null};
+  if(me){
+    const partner=me.role==='INF'?G.players.find(p=>p.role==='INF'&&p!==me):null;
+    v.me={seat:me.seat,name:me.name,alive:me.alive,ready:me.ready,role:SHOW(me.role),code:me.code,
+      partner:partner?`#${partner.seat} ${partner.name}`:null,powers:powersFor(G,me),notes:(G.notes[me.id]||[]).slice(-30)};
+  }
+  return v;
+}
+/*ENGINE-END*/
+
+/* ================= APP (screens + phones talking) ================= */
+{
+/* ---------- languages (English text is the key, Korean is below) ---------- */
+let LANG=(()=>{try{const s=localStorage.getItem('pz_lang');if(s==='ko'||s==='en')return s}catch(e){}return /^ko/i.test(navigator.language||'')?'ko':'en'})();
+const KO={
+/* jobs */
+'Infector':'테러리스트','Sheriff':'수사관','Reporter':'기자','Scientist':'연구원','Citizen':'시민','Martyr':'광신도','Immune Citizen':'면역 시민','Immune':'면역',
+'Infectors':'테러리스트','Citizens':'시민','No team':'소속 없음',
+'You and your partner are spreading the virus. As a team you get one INFECT and one CURE for the whole game. Each of you can KILL once. You win (4 points each) when everyone except the Infectors and the secret Immune player is dead.':'당신과 파트너는 바이러스를 퍼뜨리는 테러리스트입니다. 팀 전체가 게임 동안 감염 1번, 치료 1번을 쓸 수 있고, 각자 제거를 1번씩 쓸 수 있습니다. 테러리스트와 비밀 면역자를 뺀 모두가 죽으면 승리합니다 (각자 4점).',
+'You can KILL one person every round. You score when both Infectors are dead: 4 points if it happens by round 2, then 3, 2, and 1 point after round 4.':'매 라운드마다 한 명을 제거할 수 있습니다. 테러리스트 두 명이 모두 죽으면 점수를 얻습니다: 2라운드까지는 4점, 3라운드는 3점, 4라운드는 2점, 그 이후는 1점입니다.',
+'Once every round, pick a living player and find out their job. (The Immune player looks like a normal Citizen to you.)':'매 라운드 한 번, 살아있는 플레이어를 골라 직업을 알아냅니다. (면역자는 일반 시민으로 보입니다.)',
+'Once every round, TEST a player. If they are the secret Immune player, you will find out. But the Immune player must be tested TWICE (by either Scientist) before the Citizens win!':'매 라운드 한 번, 플레이어를 검사할 수 있습니다. 비밀 면역자라면 알게 됩니다. 하지만 시민이 이기려면 면역자를 (두 연구원 중 누가 하든) 총 두 번 검사해야 합니다!',
+'No special power, but your brain is your weapon. Talk, watch, and help the Sheriff find the Infectors. Psst: one Citizen is secretly Immune to the virus, and even they do not know it.':'특별한 능력은 없지만 두뇌가 무기입니다. 대화하고 관찰하며 수사관이 테러리스트를 찾도록 도우세요. 쉿: 시민 중 한 명은 몰래 바이러스에 면역이고, 본인도 모릅니다.',
+'You WANT to die! You score points if you die (by the virus or by a kill), even if your team loses. The earlier you die, the more you get: 4 points by round 2, then 3, 2, and 1 point in round 5. From round 6 you get no points. Be sneaky: if nobody believes you, nobody will kill you.':'당신은 죽고 싶습니다! 바이러스든 제거든 죽으면 팀이 져도 점수를 얻습니다. 일찍 죽을수록 점수가 높습니다: 2라운드까지 4점, 3라운드 3점, 4라운드 2점, 5라운드 1점, 6라운드부터는 0점. 영리하게 행동하세요. 아무도 믿지 않으면 아무도 당신을 제거하지 않습니다.',
+/* game messages (news, notes, pop-ups, errors) */
+'Round 1 begins. Sit in a circle in seat-number order (after the last seat comes #1 again).':'1라운드 시작. 번호 순서대로 둥글게 앉으세요 (마지막 번호 다음은 다시 1번입니다).',
+'#{seat} {name} died from the virus. They were the {role}.':'#{seat}번 {name}님이 바이러스로 사망했습니다. 직업: {role}.',
+'#{seat} {name} was killed. They were the {role}.':'#{seat}번 {name}님이 제거되었습니다. 직업: {role}.',
+'THE VIRUS GOT THEM':'바이러스가 그를 덮쳤다','SOMEONE STRUCK IN THE DARK':'어둠 속에서 누군가 습격했다',
+'died from the virus':'바이러스로 사망했습니다','has been killed':'제거되었습니다','They were the {ROLE}':'직업: {ROLE}',
+'Game over: {head}. {reason}':'게임 종료: {head}. {reason}','CITIZENS WIN':'시민 승리','INFECTORS WIN':'테러리스트 승리','DRAW':'무승부','GAME OVER':'게임 종료','Check the results!':'결과를 확인하세요!',
+'Both Infectors are gone.':'테러리스트 두 명이 모두 사라졌습니다.','The Infectors wiped everyone out.':'테러리스트가 모두를 쓰러뜨렸습니다.','Nobody won after {n} rounds.':'{n}라운드가 지나도 승자가 없습니다.',
+'The Scientists confirmed the Immune player: #{seat} {name}!':'연구원들이 면역자를 확인했습니다: #{seat}번 {name}!','The host ended the game.':'방장이 게임을 끝냈습니다.',
+'{n} person is sick with the virus.':'{n}명이 바이러스에 감염되었습니다.','{n} people are sick with the virus.':'{n}명이 바이러스에 감염되었습니다.',
+'Round {r} is over. {t}':'{r}라운드 종료. {t}','END OF ROUND {r}':'{r}라운드 종료','{n} sick':'감염자 {n}명','Who could it be...?':'누구일까...?','Nobody... for now.':'아직은... 아무도 없습니다.','Round {r} begins.':'{r}라운드 시작.','Round {r} begins. {a} alive, {s} sick with the virus.':'{r}라운드 시작. 생존 {a}명, 바이러스 감염 {s}명.','ROUND {r}':'{r}라운드','{a} alive':'생존 {a}명','{s} sick with the virus.':'바이러스 감염 {s}명.','Dead: {d}':'사망: {d}','Nobody has died yet.':'아직 아무도 죽지 않았습니다.',
+'You are not in this game.':'이 게임에 참가하지 않았습니다.','The game is over.':'게임이 끝났습니다.','You are dead. You can only watch now.':'당신은 죽었습니다. 이제 구경만 할 수 있어요.',
+'Pick a living player.':'살아있는 플레이어를 고르세요.','You cannot pick yourself.':'자기 자신은 고를 수 없습니다.','You already used your check.':'이미 내 상태 확인을 사용했습니다.',
+'Only Infectors can do that.':'테러리스트만 할 수 있습니다.','Your team already used INFECT.':'팀이 이미 감염을 사용했습니다.','You already used your KILL.':'이미 제거를 사용했습니다.',
+'You already killed this round.':'이번 라운드에는 이미 제거했습니다.','You cannot kill.':'제거할 수 없습니다.','Your team already used CURE.':'팀이 이미 치료를 사용했습니다.',
+'Only the Reporter can do that.':'기자만 할 수 있습니다.','You already reported this round.':'이번 라운드에는 이미 조사했습니다.','Only Scientists can do that.':'연구원만 할 수 있습니다.',
+'You already tested this round.':'이번 라운드에는 이미 검사했습니다.','Unknown action.':'알 수 없는 행동입니다.',
+'Self-check: you ARE infected!':'자가 확인: 당신은 감염되었습니다!','Self-check: you are NOT infected.':'자가 확인: 당신은 감염되지 않았습니다.',
+'#{a} picked #{b} {name} as patient zero.':'#{a}번이 #{b}번 {name}님을 최초 감염자로 골랐습니다.','You killed #{seat} {name}.':'#{seat}번 {name}님을 제거했습니다.','#{a} killed #{b}.':'#{a}번이 #{b}번을 제거했습니다.',
+"#{a} cured #{b}. The virus can't spread past them.":'#{a}번이 #{b}번을 치료했습니다. 바이러스는 그 너머로 퍼지지 않습니다.',
+'#{seat} {name} is a {role}.':'#{seat}번 {name}님의 직업은 {role}입니다.','#{seat} is IMMUNE! That is the 2nd positive test.':'#{seat}번은 면역입니다! 두 번째 양성 검사입니다.',
+'#{seat} tested IMMUNE (1 of 2). Someone must test them one more time to confirm.':'#{seat}번이 면역으로 검사되었습니다 (2번 중 1번). 확인하려면 한 번 더 검사해야 합니다.',
+'Test: #{seat} {name} is NOT immune.':'검사: #{seat}번 {name}님은 면역이 아닙니다.',
+/* screens */
+'Loading…':'불러오는 중…','Language':'언어',
+'A virus is creeping around the circle.':'원 안에 바이러스가 스며들고 있습니다.','Find the Infectors before it reaches you.':'당신에게 닿기 전에 테러리스트를 찾아내세요.',
+'Your name':'이름','e.g. Yujun':'예: 유준','Room code':'방 코드','Join game':'게임 참가','or':'또는','Host a new game':'새 게임 만들기','Try it alone (bots)':'혼자 해보기 (봇)',
+"Every player needs their own phone. The host's phone runs the game, so the host must keep this page open.":'모든 플레이어는 자기 폰이 필요합니다. 방장의 폰이 게임을 운영하므로 방장은 이 페이지를 계속 열어 두어야 합니다.',
+'How to play':'게임 방법','Type your name first!':'먼저 이름을 입력하세요!','Room codes have 4 letters.':'방 코드는 알파벳 4글자입니다.',
+'Looking for room':'방을 찾는 중','Cancel':'취소',"Couldn't find room {code}. Check the code.":'{code} 방을 찾을 수 없습니다. 코드를 확인하세요.',
+'Lost the host… reconnecting':'방장과 연결이 끊겼습니다… 다시 연결 중','Not connected right now…':'지금은 연결되어 있지 않습니다…',
+'Network problem: {e}':'네트워크 문제: {e}','Could not load the online part. Check your internet and reload.':'온라인 기능을 불러오지 못했습니다. 인터넷을 확인하고 새로고침하세요.',
+'That game already started. Ask the host to start a new one.':'이미 시작된 게임입니다. 방장에게 새 게임을 시작해 달라고 하세요.','The room is full (12 players).':'방이 가득 찼습니다 (12명).','The host removed you.':'방장이 당신을 내보냈습니다.',
+'You need at least 8 players (or turn on practice bots).':'최소 8명이 필요합니다 (또는 연습용 봇을 켜세요).','12 players max.':'최대 12명입니다.',
+'Friends open this page, type their name and this code.':'친구들은 이 페이지를 열고 이름과 이 코드를 입력하면 됩니다.','Players ({n}/12)':'플레이어 ({n}/12)','(offline)':'(오프라인)','Remove':'내보내기',
+'Round length':'라운드 시간','{m} minutes':'{m}분','Practice: fill empty seats with bots (up to 8)':'연습: 빈 자리를 봇으로 채우기 (8명까지)','Start game ({n} players)':'게임 시작 ({n}명)',
+'Need 8 to 12 players.':'8~12명이 필요합니다.','Waiting for the host to start…':'방장이 시작하기를 기다리는 중…','Leave':'나가기',
+'Round {r}':'{r}라운드','Done':'끝','Seat circle':'번호 원','Seat {n} {name}':'{n}번 {name}','sick':'감염',
+'Green dot = done talking. Middle number = sick people at the last count.':'초록 점 = 대화 끝. 가운데 숫자 = 지난 집계의 감염자 수.',
+'Game screen':'게임 화면','This device is only showing the game. Players use their own phones.':'이 기기는 게임 화면만 보여줍니다. 플레이어는 각자의 폰을 사용합니다.',
+'Tap to see your secret job':'눌러서 내 비밀 직업 보기','Tap to hide your secret job':'눌러서 내 비밀 직업 숨기기','Your job':'내 직업','Your partner:':'파트너:','Secret code':'비밀 코드','Alive':'생존','Dead':'사망',
+'You are dead. You can still watch, but no talking about your secrets!':'당신은 죽었습니다. 구경은 할 수 있지만 비밀을 말하면 안 돼요!',
+'Type your secret code to open your powers':'비밀 코드를 입력하면 능력을 쓸 수 있어요','Clear':'지우기','Delete':'삭제','Your powers':'내 능력','Lock':'잠금','(used)':'(사용함)',
+'Once per round.':'라운드마다 한 번.','Your secret notes':'내 비밀 노트','Wrong code':'코드가 틀렸습니다',
+'CHECK ME':'내 상태 확인','INFECT':'감염','KILL':'제거','CURE':'치료','REPORT':'조사','TEST':'검사',
+'Am I infected? Once per game.':'내가 감염됐는지 확인. 게임당 한 번.','Choose patient zero. Team, once per game.':'최초 감염자 선택. 팀 전체 게임당 한 번.','Once per game.':'게임당 한 번.',
+'Virus stops spreading past them. Team, once.':'바이러스가 그 너머로 퍼지지 않습니다. 팀 전체 한 번.',"See one player's job. Once per round.":'한 명의 직업 확인. 라운드마다 한 번.','Are they the Immune? Once per round.':'면역자인지 확인. 라운드마다 한 번.',
+'Tap a seat to INFECT':'감염시킬 번호를 누르세요','Tap a seat to KILL':'제거할 번호를 누르세요','Tap a seat to CURE':'치료할 번호를 누르세요','Tap a seat to REPORT ON':'조사할 번호를 누르세요','Tap a seat to TEST':'검사할 번호를 누르세요',
+'INFECT #{seat}?':'#{seat}번을 감염시킬까요?','KILL #{seat}?':'#{seat}번을 제거할까요?','CURE #{seat}?':'#{seat}번을 치료할까요?','REPORT ON #{seat}?':'#{seat}번을 조사할까요?','TEST #{seat}?':'#{seat}번을 검사할까요?',
+'Check yourself?':'내 상태를 확인할까요?','You can only do this once per game.':'게임당 한 번만 할 수 있습니다.','Check':'확인',
+'Citizens win!':'시민 승리!','Infectors win!':'테러리스트 승리!','Draw!':'무승부!','Name':'이름','Job':'직업','Points':'점수','(dead)':'(사망)',
+'Play again (back to lobby)':'다시 하기 (대기실로)','Waiting for the host to start a new game…':'방장이 새 게임을 시작하기를 기다리는 중…','Back to home screen':'처음 화면으로',
+'Seat list':'번호 목록',"Everyone's number. Sit in this order, and say numbers out loud when you talk.":'모두의 번호입니다. 이 순서대로 앉고, 말할 때는 번호를 소리 내어 말하세요.','(you)':'(나)','News':'소식',
+'Waiting for others… (tap to undo)':'다른 사람을 기다리는 중… (누르면 취소)',"I'm done talking: end round":'대화 끝: 라운드 종료','{a}/{b} players ready':'{a}/{b}명 준비됨','End round now':'지금 라운드 끝내기','+1 minute':'+1분',
+'End game for everyone':'모두의 게임 끝내기','Leave game':'게임 나가기',
+'End this round now?':'지금 라운드를 끝낼까요?','End round':'라운드 끝내기','Leave the game?':'게임을 나갈까요?','You are the host, so the game ends for everyone.':'방장이라서 모두의 게임이 끝납니다.',
+'You will not be able to rejoin as the same player.':'같은 플레이어로 다시 들어올 수 없습니다.','End the game for everyone?':'모두의 게임을 끝낼까요?','End game':'게임 끝내기','No':'아니요','Yes':'예','OK':'확인',
+'THE GAME BEGINS':'게임 시작',
+'Everyone':'전체','you':'나','New group chat':'새 그룹 채팅','Pick who can see it. Only people in the group can read it.':'볼 수 있는 사람을 고르세요. 그룹에 있는 사람만 읽을 수 있습니다.',
+'Create group':'그룹 만들기','No messages yet. Say something!':'아직 메시지가 없어요. 말을 걸어 보세요!',"Dead players can't talk.":'죽은 플레이어는 말할 수 없습니다.',
+'Type a message…':'메시지 입력…','Talk':'말하기','Send':'보내기','Try it alone':'혼자 해보기','Difficulty':'난이도',
+'Easy':'쉬움','Normal':'보통','Hard':'어려움','Impossible':'불가능','Bots make lots of mistakes.':'봇이 실수를 많이 합니다.','Suggested. Bots are fair.':'추천. 봇이 공정하게 합니다.',
+'Bots rarely slip up.':'봇이 거의 실수하지 않습니다.','Bots never make mistakes.':'봇이 절대 실수하지 않습니다.','Players (you + bots)':'인원 (나 + 봇)','{n} players':'{n}명',
+'Chat':'채팅','Text mode':'문자 모드','You and the bots type messages.':'나와 봇이 메시지를 주고받습니다.','Radio mode':'무전 모드',
+'Bots talk out loud. Tap the mic to talk back. Needs your microphone.':'봇이 소리 내어 말합니다. 마이크를 눌러 대답하세요. 마이크가 필요합니다.',
+'Bots can make group chats with you':'봇이 나와 그룹 채팅을 만들 수 있음','Start':'시작','Back':'뒤로','🤖 Bots are still doing their jobs…':'🤖 봇들이 아직 할 일을 하는 중…',
+"This browser can't turn your voice into text. Try Chrome or Safari, or type instead.":'이 브라우저는 음성을 글자로 바꿀 수 없어요. 크롬이나 사파리를 쓰거나 직접 입력하세요.',
+'Microphone blocked. You can still type.':'마이크가 차단되었습니다. 대신 입력할 수 있어요.','You are #{n}':'당신은 #{n}번입니다',"Everyone's numbers are in the circle and the Seat list.":'모두의 번호는 원과 번호 목록에 있습니다.','Sit in number order.':'번호 순서대로 앉으세요.'
+};
+function fmt(s,p){return String(s).replace(/\{(\w+)\}/g,(m,k)=>{if(!p||!(k in p))return m;const v=p[k];if(k==='role')return RN(v);if(k==='ROLE')return RN(v).toUpperCase();return v&&typeof v==='object'?tr(v):v})}
+function T(s,p){const x=LANG==='ko'&&Object.prototype.hasOwnProperty.call(KO,s)?KO[s]:s;return p?fmt(x,p):x}
+function tr(m){return m==null?'':typeof m==='string'?T(m):fmt(T(m.s),m.p)}
+const RN=c=>T(ROLE_INFO[c].name),RS=c=>T(ROLE_INFO[c].short),RD=c=>T(ROLE_INFO[c].desc),RT=c=>T(ROLE_INFO[c].team);
+const PREFIX='patientzero-v1-';
+const POW={
+  check:{label:'CHECK ME',hint:'Am I infected? Once per game.'},
+  infect:{label:'INFECT',hint:'Choose patient zero. Team, once per game.',tap:'Tap a seat to INFECT',ask:'INFECT #{seat}?'},
+  kill:{label:'KILL',hint:'Once per game.',tap:'Tap a seat to KILL',ask:'KILL #{seat}?'},
+  cure:{label:'CURE',hint:'Virus stops spreading past them. Team, once.',tap:'Tap a seat to CURE',ask:'CURE #{seat}?'},
+  report:{label:'REPORT',hint:"See one player's job. Once per round.",tap:'Tap a seat to REPORT ON',ask:'REPORT ON #{seat}?'},
+  test:{label:'TEST',hint:'Are they the Immune? Once per round.',tap:'Tap a seat to TEST',ask:'TEST #{seat}?'}
+};
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,12)||'Player';
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const me={pid:store.get('pz_pid')||Math.random().toString(36).slice(2,10),name:store.get('pz_name')||''};
+store.set('pz_pid',me.pid);
+let mode=null;
+const ui={codeDraft:'',v:null,seen:null,unlocked:false,entry:'',peek:false,arm:null,endsLocal:0,q:[],ask:null,gameKey:null};
+const H={peer:null,code:'',conns:{},lobby:[],G:null,solo:false,opt:{roundMin:7,bots:false,play:true,diff:'normal'}};
+const C={peer:null,conn:null,code:'',tries:0,closed:false};
+
+function toast(m){const e=$('#toast');e.textContent=tr(m);e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+function hasPeer(){if(typeof Peer==='undefined'){toast('Could not load the online part. Check your internet and reload.');return false}return true}
+function randCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=L[Math.floor(Math.random()*L.length)];return s}
+
+/* ---------- sounds ---------- */
+function sound(kind){
+  try{
+    const a=ui.ac||(ui.ac=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+    if(kind==='death'){o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(35,t+1.1)}
+    else{o.type='triangle';o.frequency.setValueAtTime(330,t);o.frequency.setValueAtTime(247,t+.18)}
+    g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.25);
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(kind==='death'?[250,120,400]:[120])}catch(e){}
+}
+
+/* ---------- HOST ---------- */
+function hostCreate(solo){
+  mode='host';H.solo=solo;H.lobby=[];H.conns={};H.G=null;H.opt.play=true;H.opt.bots=solo;
+  H.lobby.push({id:me.pid,name:me.name});
+  window.onbeforeunload=()=>'Leaving will end the game for everyone.';
+  if(solo){H.code='SOLO';startGame();return}
+  if(!hasPeer())return;
+  openHostPeer();
+}
+function openHostPeer(){
+  H.code=randCode();push();
+  const p=H.peer=new Peer(PREFIX+H.code,{debug:0});
+  p.on('open',()=>push());
+  p.on('connection',c=>{
+    c.on('data',m=>hostMsg(c,m));
+    c.on('close',()=>{if(c.pid&&H.conns[c.pid]===c)delete H.conns[c.pid];push()});
+  });
+  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+  p.on('error',e=>{
+    if(e.type==='unavailable-id'){p.destroy();openHostPeer()}
+    else if(e.type!=='peer-unavailable')toast(MSG('Network problem: {e}',{e:e.type}));
+  });
+}
+function hostMsg(c,m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='join'&&typeof m.pid==='string'){
+    const name=clean(m.name);
+    if(H.G){
+      if(!H.G.players.some(p=>p.id===m.pid)){c.send({t:'err',m:'That game already started. Ask the host to start a new one.'});return}
+    }else{
+      const p=H.lobby.find(x=>x.id===m.pid);
+      if(p)p.name=name;
+      else{if(H.lobby.length>=12){c.send({t:'err',m:'The room is full (12 players).'});return}H.lobby.push({id:m.pid,name})}
+    }
+    c.pid=m.pid;H.conns[m.pid]=c;push();return;
+  }
+  if(m.t==='act'&&c.pid)doAct(c.pid,m.a,m.target);
+}
+function doAct(pid,a,target){
+  if(!H.G)return;
+  const r=act(H.G,pid,a,target);
+  if(r.err){if(pid===me.pid)toast(r.err);else sendTo(pid,{t:'err',m:r.err})}
+  if(a==='ready')maybeEnd();
+  push();
+}
+function maybeEnd(){
+  const G=H.G;if(!G||G.over)return;
+  const hum=G.players.filter(p=>p.alive&&!p.bot);
+  if(hum.length&&hum.every(p=>p.ready))hostEndRound();
+}
+function botsPending(){const G=H.G;return !!G&&!G.over&&G.botRound!==G.round&&G.players.some(p=>p.alive&&p.bot)}
+function runBots(){const G=H.G;if(!botsPending())return;G.botRound=G.round;botTurn(G,Math.random);if(H.solo)chatAfterBots();else G.events.length=0}
+function schedBots(){const G=H.G;if(G)G.botAt=Date.now()+(H.solo?18000+Math.random()*14000:6000+Math.random()*6000)}
+function hostEndRound(){const G=H.G;if(!G||G.over)return;runBots();if(!G.over){endRound(G,Date.now());schedBots();if(H.solo)chatRound()}push()}
+function sendTo(pid,msg){const c=H.conns[pid];if(c&&c.open)try{c.send(msg)}catch(e){}}
+function lobbyView(){return {phase:'lobby',code:H.code,solo:H.solo,opt:H.opt,players:H.lobby.map(p=>({name:p.name,on:p.id===me.pid||!!(H.conns[p.id]&&H.conns[p.id].open)}))}}
+function push(){
+  const now=Date.now(),busy=botsPending();
+  for(const pid in H.conns){const v=H.G?viewFor(H.G,pid,now):lobbyView();sendTo(pid,{t:'view',v})}
+  const v=H.G?viewFor(H.G,H.opt.play?me.pid:null,now):lobbyView();
+  v.host=true;v.botsBusy=busy;render(v);
+}
+function startGame(){
+  const list=H.lobby.map(p=>({id:p.id,name:p.name}));
+  if(H.opt.bots){let i=1;const want=H.solo?H.opt.n:8;while(list.length<want){list.push({id:'bot'+i,name:(LANG==='ko'?'봇 ':'Bot ')+i,bot:true});i++}}
+  if(list.length<8)return toast('You need at least 8 players (or turn on practice bots).');
+  if(list.length>12)return toast('12 players max.');
+  H.G=makeGame(list,{roundMin:H.opt.roundMin,now:Date.now(),maxRounds:10,diff:H.opt.diff});
+  schedBots();
+  if(H.solo){chatReset();chatRound()}
+  push();
+}
+setInterval(()=>{
+  if(mode!=='host'||!H.G||H.G.over)return;
+  const G=H.G,now=Date.now();
+  if(botsPending()&&now>=G.botAt){runBots();push()}
+  const hum=G.players.filter(p=>p.alive&&!p.bot);
+  if(now>=G.endsAt||(!hum.length&&!botsPending()&&now>=G.botAt+6000))hostEndRound();
+},1000);
+
+/* ---------- PLAYER (joining someone else's game) ---------- */
+function joinGame(code){
+  if(!hasPeer())return;
+  mode='client';C.code=code;C.tries=0;C.closed=false;
+  store.set('pz_join',code);
+  app.innerHTML=`<section class="home"><h1>Patient Zero</h1><p class="tag">${T('Looking for room')} <b>${esc(code)}</b>…</p><button data-act="leave">${T('Cancel')}</button></section>`;
+  C.peer=new Peer({debug:0});
+  C.peer.on('open',connect);
+  C.peer.on('disconnected',()=>{try{C.peer.reconnect()}catch(e){}});
+  C.peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){
+      C.tries++;
+      if(C.tries>=5&&!ui.v){toast(MSG("Couldn't find room {code}. Check the code.",{code}));leave();return}
+      setTimeout(connect,2500);
+    }else toast(MSG('Network problem: {e}',{e:e.type}));
+  });
+}
+function connect(){
+  if(C.closed)return;
+  const c=C.peer.connect(PREFIX+C.code,{reliable:true});C.conn=c;
+  c.on('open',()=>{C.tries=0;c.send({t:'join',pid:me.pid,name:me.name})});
+  c.on('data',m=>{if(m&&m.t==='view')render(m.v);else if(m&&m.t==='err'){toast(m.m);if(!ui.v)leave()}});
+  c.on('close',()=>{if(C.closed)return;toast('Lost the host… reconnecting');setTimeout(connect,2000)});
+}
+function send(a,target){
+  if(mode==='host')doAct(me.pid,a,target);
+  else if(C.conn&&C.conn.open)C.conn.send({t:'act',a,target});
+  else toast('Not connected right now…');
+}
+function leave(){
+  C.closed=true;
+  try{C.peer&&C.peer.destroy()}catch(e){}
+  try{H.peer&&H.peer.destroy()}catch(e){}
+  window.onbeforeunload=null;store.del('pz_join');chatStop();
+  mode=null;ui.v=null;ui.seen=null;ui.gameKey=null;ui.q=[];ui.unlocked=false;ui.entry='';ui.arm=null;
+  H.G=null;H.conns={};H.lobby=[];H.peer=null;C.conn=null;C.peer=null;
+  $('#ov').hidden=true;$('#dlg').hidden=true;home();
+}
+
+/* ---------- bot chat lines [English, Korean]. a:'acc' = blames {seat}, a:'def' = defends {seat}, w = how much bots believe it ---------- */
+const LINES={
+ greet:{t:[["Hi everyone. Stay safe 👀","안녕하세요. 다들 조심해요 👀"],["Okay... who's nervous?","좋아요... 누가 긴장했나요?"],["Let's find the Infectors fast.","빨리 테러리스트를 찾아요."]]},
+ ask:{t:[["Who does everyone suspect?","다들 누가 의심돼요?"],["Anyone have a feeling about someone?","누구 느낌 오는 사람 있어요?"]]},
+ accuse:{a:'acc',t:[["#{seat} seems sus to me.","#{seat}번이 좀 수상해요."],["I don't trust #{seat}.","#{seat}번은 못 믿겠어요."],["Keep an eye on #{seat}.","#{seat}번 잘 지켜보세요."]]},
+ agree:{a:'acc',t:[["I agree, #{seat} is sus.","맞아요, #{seat}번 수상해요."],["Yeah, #{seat} again...","그러게요, 또 #{seat}번..."]]},
+ defend:{a:'def',t:[["I think #{seat} is fine.","#{seat}번은 괜찮은 것 같아요."],["I trust #{seat}.","#{seat}번은 믿어요."]]},
+ deny:{t:[["Not me! I'm just a Citizen.","저 아니에요! 그냥 시민이에요."],["Why me? I've been quiet the whole time.","왜 저예요? 계속 조용히 있었는데."],["I promise I'm a Citizen.","진짜 시민이에요."]]},
+ counter:{a:'acc',t:[["#{seat} is pushing really hard on me... that's sus.","#{seat}번이 저를 너무 몰아가는데... 그게 더 수상해요."],["Funny how #{seat} blames me so fast.","#{seat}번이 저를 너무 빨리 의심하네요. 이상해요."]]},
+ repInf:{a:'acc',w:3,t:[["I'm the Reporter. #{seat} is an Infector!","저 기자예요. #{seat}번이 테러리스트예요!"]]},
+ hint:{a:'acc',w:1.5,t:[["I have a really bad feeling about #{seat}.","#{seat}번한테 아주 안 좋은 느낌이 들어요."]]},
+ vouch:{a:'def',w:1,t:[["I'm pretty sure #{seat} is on our side.","#{seat}번은 우리 편인 것 같아요."]]},
+ sci:{t:[["Don't kill me, I'm a Scientist!","저 죽이지 마세요, 연구원이에요!"]]},
+ sciSlip:{t:[["I found something interesting about #{seat} 👀","#{seat}번에 대해 흥미로운 걸 알아냈어요 👀"]]},
+ mar:{t:[["Maybe I'm an Infector... maybe not 😈","제가 테러리스트일 수도... 아닐 수도 😈"],["Honestly the Sheriff could pick me, I don't mind.","솔직히 수사관이 저 골라도 상관없어요."],["Hehe, nobody suspects me.","헤헤, 아무도 저 의심 안 하네요."]]},
+ marYes:{t:[["Maybe you're right 😈","맞을지도 몰라요 😈"],["Prove it! Hehe.","증명해 보세요! 헤헤."]]},
+ dead:{t:[["Oh no, #{seat}...","안 돼, #{seat}번..."],["#{seat} was a {role}. Hmm.","#{seat}번 직업은 {role}. 흠..."]]},
+ killedAcc:{a:'acc',w:1,t:[["#{a} died right after blaming #{seat}. Suspicious...","#{a}번이 #{seat}번을 의심하자마자 죽었어요. 수상한데..."]]},
+ wrongAcc:{a:'acc',w:.8,t:[["#{seat} blamed #{b}, but #{b} was innocent. Hmm.","#{seat}번이 #{b}번을 의심했는데 #{b}번은 결백했어요. 흠."]]},
+ unsure:{t:[["Hmm, I'm not sure yet.","음, 아직 잘 모르겠어요."],["No idea yet, honestly.","솔직히 아직 모르겠어요."]]},
+ thanks:{t:[["Thanks, I trust you too.","고마워요, 저도 믿어요."]]},
+ ok:{t:[["Okay, noted.","알겠어요, 기억할게요."],["Got it.","알겠어요."]]},
+ what:{t:[["Hm? You called me?","네? 저 불렀어요?"],["What about me?","저요? 왜요?"]]},
+ gRepTrust:{t:[["Psst. I'm the Reporter. I checked you, you're safe. #{seat} is an Infector!","쉿. 저 기자예요. 당신은 확인했는데 안전해요. #{seat}번이 테러리스트예요!"]]},
+ gRepSher:{t:[["Psst. I'm the Reporter, and I know you're the Sheriff. I'll tell you what I find.","쉿. 저 기자인데 당신이 수사관인 거 알아요. 알아내는 거 알려줄게요."]]},
+ gRepFound:{t:[["Sheriff! #{seat} is an Infector!","수사관님! #{seat}번이 테러리스트예요!"]]},
+ gFake:{a:'acc',t:[["Psst. I think we're both Citizens. Let's team up. I suspect #{seat}.","쉿. 우리 둘 다 시민인 것 같아요. 팀 해요. 저는 #{seat}번이 의심돼요."]]},
+ gMar:{t:[["Psst, let's be a team. I trust you!","쉿, 우리 팀 해요. 저는 당신 믿어요!"]]},
+ gHi:{t:[["Hi! What's up?","안녕하세요! 무슨 일이에요?"],["I'm here. Tell me.","저 여기 있어요. 말해요."]]},
+ checkOk:{t:[["I checked myself. Not infected.","제 상태 확인했는데 감염 안 됐어요."]]}
+};
+/* quick messages the player can tap [English, Korean]; {n} = a seat */
+const CHIPS=[
+ {k:'who',t:["Who is sus?","누가 수상해요?"]},
+ {k:'cit',t:["I'm a Citizen.","저 시민이에요."]},
+ {k:'sus',seat:1,t:["I suspect #{n}.","#{n}번이 의심돼요."]},
+ {k:'trust',seat:1,t:["I trust #{n}.","#{n}번은 믿어요."]},
+ {k:'kill',seat:1,t:["Sheriff, kill #{n}!","수사관님, #{n}번 제거해요!"]},
+ {k:'rep',seat:1,t:["I'm the Reporter. #{n} is an Infector!","저 기자예요. #{n}번이 테러리스트예요!"]}
+];
+/* ---------- CHAT (Try it alone): bots talk, you talk, group chats, Radio mode ---------- */
+const CH={on:false,chans:[],msgs:[],q:[],acc:[],unread:{},lastAt:0,dead:new Set(),nextG:1,invited:{},spoke:{},listening:false,sr:null};
+const rnd=()=>Math.random(),pickOne=l=>l.length?l[Math.floor(Math.random()*l.length)]:null;
+const G_=()=>H.G, mePlayer=()=>H.G&&byId(H.G,me.pid);
+const aliveBots=()=>H.G?H.G.players.filter(p=>p.alive&&p.bot):[];
+const DEDUCE={easy:.5,normal:1,hard:1.3,impossible:1.5};
+function chatReset(){
+  CH.on=!!H.solo;CH.chans=[{id:'all'}];CH.msgs=[];CH.q=[];CH.acc=[];CH.unread={};CH.lastAt=0;CH.dead=new Set();CH.nextG=1;CH.invited={};CH.spoke={};
+  ui.chatCh='all';ui.chatOpen=false;ui.chip=null;ui.gpick=null;
+  stopVoice();renderChat();
+}
+function chatStop(){CH.on=false;CH.q=[];stopVoice();ui.chatOpen=false;renderChat()}
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}try{CH.sr&&CH.sr.abort()}catch(e){}CH.listening=false}
+
+/* ----- who said what: bots remember accusations and use them to vote ----- */
+function bump(seat,v){const G=G_();if(!G||!seat)return;G.sus[seat]=(G.sus[seat]||0)+v}
+function threat(seat,v){const G=G_();if(!G||!seat)return;G.threat[seat]=(G.threat[seat]||0)+v}
+function record(from,to,kind,w){
+  const G=G_();if(!G||!to||from===to)return;
+  CH.acc.push({from,to,kind,round:G.round});
+  if(kind==='acc'){bump(to,.6*w);const t=bySeat(G,to);if(t&&t.role==='INF')threat(from,1.2*w)}
+  else bump(to,-.4*w);
+}
+
+/* ----- sending ----- */
+function say(seat,ch,k,p,delay){
+  const now=Date.now(),at=Math.max(now+(delay||1500),CH.lastAt+1800);CH.lastAt=at;
+  CH.q.push({at,seat,ch,k,p:p||{}});
+}
+function deliver(m){
+  const G=G_();if(!G||G.over)return;
+  const s=bySeat(G,m.seat);if(!s||!s.alive)return;
+  const ch=CH.chans.find(c=>c.id===m.ch);if(!ch)return;
+  const L=LINES[m.k],v=Math.floor(Math.random()*L.t.length);
+  CH.msgs.push({ch:m.ch,from:m.seat,k:m.k,v,p:m.p,t:Date.now()});
+  if(L.a&&m.p.seat)record(m.seat,m.p.seat,L.a,L.w||1);
+  if(L.w>=3)threat(m.seat,3); // claiming Reporter makes you a target
+  if(!(ui.chatOpen&&ui.chatCh===m.ch))CH.unread[m.ch]=(CH.unread[m.ch]||0)+1;
+  speakMsg(CH.msgs[CH.msgs.length-1]);
+  renderChat();
+}
+function lineText(m){
+  if(m.text!=null)return m.text;
+  const L=LINES[m.k].t[m.v||0];return fmt(LANG==='ko'?L[1]:L[0],m.p);
+}
+function newGroup(members,by){
+  const id='g'+(CH.nextG++);CH.chans.push({id,members:members.slice().sort((a,b)=>a-b),by});return id;
+}
+
+/* ----- radio mode: bots speak, you talk into the mic ----- */
+function speakMsg(m){
+  if(H.opt.chat!=='radio'||m.from===(mePlayer()||{}).seat)return;
+  const ch=CH.chans.find(c=>c.id===m.ch);if(!ch)return;
+  try{
+    const u=new SpeechSynthesisUtterance((LANG==='ko'?m.from+'번. ':'Number '+m.from+'. ')+lineText(m));
+    u.lang=LANG==='ko'?'ko-KR':'en-US';u.pitch=.6+((m.from*37)%9)/10;u.rate=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function micToggle(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("This browser can't turn your voice into text. Try Chrome or Safari, or type instead.");return}
+  if(CH.listening){try{CH.sr.stop()}catch(e){}return}
+  const r=CH.sr=new SR();r.lang=LANG==='ko'?'ko-KR':'en-US';r.interimResults=false;r.maxAlternatives=1;
+  r.onresult=e=>{const t=e.results[0][0].transcript;if(t)sendHuman(t)};
+  r.onerror=e=>{if(e.error==='not-allowed')toast('Microphone blocked. You can still type.')};
+  r.onend=()=>{CH.listening=false;renderChat()};
+  try{r.start();CH.listening=true;renderChat()}catch(e){CH.listening=false}
+}
+function askMic(){
+  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){} // unlocks sound on phones
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>toast('Microphone blocked. You can still type.'));
+}
+
+/* ----- reading the player's message ----- */
+const ROLE_WORDS={INF:/infector|terrorist|테러/,REP:/reporter|기자/,SCI:/scientist|연구원/,SHER:/sheriff|수사관/,MAR:/martyr|광신도/,CIT:/citizen|시민/};
+function parseMsg(text){
+  const t=text.toLowerCase(),n=H.G.players.length;
+  const seats=[...t.matchAll(/(\d{1,2})/g)].map(m=>+m[1]).filter(x=>x>=1&&x<=n);
+  const acc=/sus|suspect|infector|terrorist|kill|liar|lying|bad|수상|의심|테러|죽여|죽이|제거|거짓|범인/.test(t);
+  const def=/trust|safe|innocent|good|fine|clear|믿|결백|안전|착한|괜찮/.test(t);
+  const claim=/i'?m |i am |저는|나는|난 |제가|^저 |저 /.test(t);
+  let role=null;if(claim)for(const r in ROLE_WORDS)if(ROLE_WORDS[r].test(t)&&!(r==='INF'&&seats.length)){role=r;break}
+  if(claim&&/reporter|기자/.test(t))role='REP';
+  const ask=!seats.length&&/who|\?|누구|뭐/.test(t);
+  return {seats,acc:acc&&!def,def,role,ask};
+}
+function sendHuman(text){
+  const G=G_(),mp=mePlayer();text=String(text||'').trim().slice(0,200);
+  if(!G||!mp||!text)return;
+  if(!mp.alive){toast('Dead players can\'t talk.');return}
+  const ch=ui.chatCh;
+  CH.msgs.push({ch,from:mp.seat,text,t:Date.now()});renderChat();
+  const P=parseMsg(text),D=DEDUCE[G.diff]||1,chan=CH.chans.find(c=>c.id===ch);
+  const listeners=aliveBots().filter(b=>!chan.members||chan.members.includes(b.seat));
+  if(!listeners.length)return;
+  if(P.role)G.claims=Object.assign(G.claims||{},{[mp.seat]:P.role});
+  if(P.role==='REP'&&P.seats.length&&P.acc){
+    const x=P.seats[0];record(mp.seat,x,'acc',3);threat(mp.seat,3);
+    const xb=listeners.find(b=>b.seat===x);if(xb)reply(xb,ch,mp.seat,true);
+    const o=pickOne(listeners.filter(b=>b.seat!==x));if(o)say(o.seat,ch,'agree',{seat:x},2500);
+    return;
+  }
+  if(P.seats.length&&(P.acc||P.def)){
+    for(const x of P.seats.slice(0,2)){
+      record(mp.seat,x,P.acc?'acc':'def',1);
+      const xb=listeners.find(b=>b.seat===x);
+      if(xb){if(P.acc)reply(xb,ch,mp.seat,false);else say(xb.seat,ch,'thanks',{},1800)}
+    }
+    if(P.acc){const x=P.seats[0],o=pickOne(listeners.filter(b=>b.seat!==x&&b.role!=='INF'));if(o&&(G.sus[x]||0)>=.8)say(o.seat,ch,'agree',{seat:x},3000)}
+    return;
+  }
+  if(P.seats.length){const xb=listeners.find(b=>b.seat===P.seats[0]);if(xb)say(xb.seat,ch,'what',{},1500);return}
+  if(P.ask){
+    for(const b of listeners.sort(()=>rnd()-.5).slice(0,2)){
+      const t=topSus(b);if(t)say(b.seat,ch,'accuse',{seat:t.seat},1800);else say(b.seat,ch,'unsure',{},1800);
+    }
+    return;
+  }
+  if(P.role){const b=pickOne(listeners);if(b)say(b.seat,ch,'ok',{},1800);return}
+  if(chan.members){const b=pickOne(listeners);if(b)say(b.seat,ch,rnd()<.5?'unsure':'ok',{},1800)}
+}
+/* a bot answers when someone blames it */
+function reply(b,ch,blamer,strong){
+  const G=G_(),D=G.diff,hard=D==='hard'||D==='impossible',blamedBy=CH.acc.filter(a=>a.to===b.seat&&a.kind==='acc'&&a.round===G.round).length;
+  if(b.role==='MAR')return say(b.seat,ch,'marYes',{},1600);
+  if(b.role==='INF'&&hard&&blamer)return say(b.seat,ch,rnd()<.5?'counter':'deny',{seat:blamer},1600);
+  if(b.role==='SCI'&&D!=='easy'&&(strong||blamedBy>=2))return say(b.seat,ch,'sci',{},1600);
+  if(b.role==='REP'&&D!=='easy'&&(strong||blamedBy>=2)){
+    const m=G.mem[b.id]||{seen:{}},inf=Object.keys(m.seen).find(s=>m.seen[s]==='INF'&&bySeat(G,+s).alive);
+    if(inf)return say(b.seat,ch,'repInf',{seat:+inf},1600);
+  }
+  say(b.seat,ch,'deny',{},1600);
+}
+/* the seat this bot thinks is most suspicious (never itself, never its Infector partner) */
+function topSus(b){
+  const G=G_();let best=null,bs=0;
+  for(const p of G.players){
+    if(!p.alive||p===b||(b.role==='INF'&&p.role==='INF'))continue;
+    const m=G.mem[b.id];if(m&&m.seen[p.seat]&&m.seen[p.seat]!=='INF')continue;
+    const v=(G.sus[p.seat]||0)+(m&&m.seen[p.seat]==='INF'?5:0);
+    if(v>bs){bs=v;best=p}
+  }
+  return best;
+}
+
+/* ----- what bots say at the start of each round ----- */
+function chatRound(){
+  const G=G_();if(!CH.on||!G||G.over)return;
+  const D=G.diff,hard=D==='hard'||D==='impossible',hum=mePlayer();
+  const bots=aliveBots().sort(()=>rnd()-.5);
+  let n=0;const max=G.round===1?3:4;
+  for(const b of bots){
+    if(n>=max)break;
+    const quiet=b.role==='SCI'||b.role==='REP'||b.role==='SHER'; // keep a low profile
+    if(quiet&&rnd()<.65)continue;
+    if(b.role==='MAR'&&G.round<=5&&rnd()<.75){say(b.seat,'all','mar',{},2000+n*2500);n++;continue}
+    if(b.role==='INF'){
+      const c=G.players.filter(p=>p.alive&&p.role!=='INF');
+      const t=hard?topSus(b)||pickOne(c):pickOne(c);
+      if(t&&rnd()<.6){say(b.seat,'all','accuse',{seat:t.seat},2000+n*2500);n++}
+      continue;
+    }
+    if(G.round===1){say(b.seat,'all',rnd()<.5?'greet':'ask',{},2000+n*2500);n++;continue}
+    const t=topSus(b);
+    if(t&&(G.sus[t.seat]||0)>=1){say(b.seat,'all',rnd()<.5?'accuse':'agree',{seat:t.seat},2000+n*2500);n++}
+    else if(rnd()<.4){say(b.seat,'all','ask',{},2000+n*2500);n++}
+  }
+  // bots invite you to a private group chat (if allowed)
+  if(!H.opt.groups||!hum||!hum.alive)return;
+  for(const b of bots){
+    if(CH.invited[b.seat])continue;
+    if(b.role==='INF'&&hard&&G.round===2&&rnd()<.6){
+      const t=G.players.find(p=>p.alive&&p.role!=='INF'&&p!==hum&&(G.sus[p.seat]||0)>0)||pickOne(G.players.filter(p=>p.alive&&p.role!=='INF'&&p!==hum));
+      if(t){CH.invited[b.seat]=1;say(b.seat,newGroup([b.seat,hum.seat],b.seat),'gFake',{seat:t.seat},9000)}
+    }
+    if(b.role==='MAR'&&D!=='easy'&&G.round<=2&&rnd()<.4){CH.invited[b.seat]=1;say(b.seat,newGroup([b.seat,hum.seat],b.seat),'gMar',{},12000)}
+  }
+}
+
+/* ----- after the bots do their jobs: Reporters / Scientists may talk ----- */
+function chatAfterBots(){
+  const G=G_();if(!CH.on||!G)return;
+  const D=G.diff,hard=D==='hard'||D==='impossible',hum=mePlayer(),evs=G.events.splice(0);
+  for(const e of evs){
+    const b=bySeat(G,e.by);if(!b||!b.alive)continue;
+    if(e.type==='report'){
+      const m=G.mem[b.id];
+      if(hum&&e.seat===hum.seat&&e.role==='SHER'&&H.opt.groups&&!CH.invited[b.seat]){
+        CH.invited[b.seat]=newGroup([b.seat,hum.seat],b.seat);say(b.seat,CH.invited[b.seat],'gRepSher',{},2500);continue;
+      }
+      if(e.role==='INF'){
+        const shGroup=typeof CH.invited[b.seat]==='string'?CH.invited[b.seat]:null;
+        if(shGroup){say(b.seat,shGroup,'gRepFound',{seat:e.seat},2500);bump(e.seat,3);continue}
+        const trusted=hum&&hum.alive&&m&&m.seen[hum.seat]&&m.seen[hum.seat]!=='INF';
+        if(hard&&H.opt.groups&&trusted&&!CH.invited[b.seat]){
+          const g=CH.invited[b.seat]=newGroup([b.seat,hum.seat],b.seat);say(b.seat,g,'gRepTrust',{seat:e.seat},2500);say(b.seat,'all','hint',{seat:e.seat},6000);
+        }else say(b.seat,'all',rnd()<(D==='easy'?.9:.75)?'repInf':'hint',{seat:e.seat},2500);
+      }else if(D!=='easy'&&rnd()<.35)say(b.seat,'all','vouch',{seat:e.seat},3500);
+    }
+    if(e.type==='imm'&&D==='easy'&&rnd()<.6)say(b.seat,'all','sciSlip',{seat:e.seat},3000);
+  }
+}
+
+/* ----- reacting to deaths ----- */
+function chatDeaths(){
+  const G=G_();if(!CH.on||!G)return;
+  const D=DEDUCE[G.diff]||1,hard=G.diff==='hard'||G.diff==='impossible';
+  for(const d of G.players){
+    if(d.alive||CH.dead.has(d.seat))continue;
+    CH.dead.add(d.seat);
+    const r=SHOW(d.role),bots=aliveBots();
+    for(const s in G.sus)if(+s===d.seat)delete G.sus[s];
+    const r1=pickOne(bots);if(r1&&rnd()<.7)say(r1.seat,'all','dead',{seat:d.seat,role:r},2500);
+    // killed right after blaming someone? that someone looks guilty
+    if(d.death&&d.death.cause==='kill'){
+      const blamed=CH.acc.filter(a=>a.from===d.seat&&a.kind==='acc'&&a.round>=G.round-1).map(a=>bySeat(G,a.to)).filter(p=>p&&p.alive);
+      const y=blamed[blamed.length-1];
+      if(y){bump(y.seat,1.2*D);const r2=pickOne(bots.filter(b=>b!==y&&b.role!=='INF'));if(r2&&G.diff!=='easy'&&rnd()<.6)say(r2.seat,'all','killedAcc',{a:d.seat,seat:y.seat},5000)}
+    }
+    // who blamed or defended them?
+    for(const a of CH.acc.filter(a=>a.to===d.seat)){
+      if(r==='INF')bump(a.from,a.kind==='acc'?-1.5:2);
+      else if(a.kind==='acc')bump(a.from,.8*D);
+    }
+    if(r!=='INF'&&hard){
+      const wrong=CH.acc.find(a=>a.to===d.seat&&a.kind==='acc'&&bySeat(G,a.from).alive);
+      const r3=wrong&&pickOne(bots.filter(b=>b.seat!==wrong.from&&b.role!=='INF'));
+      if(r3&&rnd()<.5)say(r3.seat,'all','wrongAcc',{seat:wrong.from,b:d.seat},7000);
+    }
+  }
+}
+
+/* ----- the chat clock ----- */
+setInterval(()=>{
+  if(!CH.on||mode!=='host'||!H.G)return;
+  const now=Date.now();
+  CH.q.sort((a,b)=>a.at-b.at);
+  while(CH.q.length&&CH.q[0].at<=now)deliver(CH.q.shift());
+  chatDeaths();
+},400);
+/* ---------- chat screen ---------- */
+function chanName(c){
+  if(c.id==='all')return T('Everyone');
+  const mp=mePlayer();return '👥 '+c.members.filter(s=>s!==(mp&&mp.seat)).map(s=>'#'+s).join(' ');
+}
+function renderChat(){
+  const btn=$('#chatbtn'),box=$('#chat');if(!btn||!box)return;
+  const show=CH.on&&mode==='host'&&ui.v&&ui.v.phase!=='lobby';
+  btn.hidden=!show||ui.chatOpen;
+  const un=Object.values(CH.unread).reduce((a,b)=>a+b,0),bd=$('#chatbadge');
+  bd.hidden=!un;bd.textContent=un>9?'9+':un;
+  box.hidden=!show||!ui.chatOpen;
+  if(box.hidden)return;
+  CH.unread[ui.chatCh]=0;
+  const mp=mePlayer(),G=H.G;
+  $('#chtabs').innerHTML=CH.chans.map(c=>`<button data-ctab="${c.id}" class="${c.id===ui.chatCh?'on':''}">${esc(chanName(c))}${CH.unread[c.id]?` <i>${CH.unread[c.id]}</i>`:''}</button>`).join('');
+  const body=$('#chbody'),foot=$('#chfoot');
+  if(ui.gpick){
+    body.innerHTML=`<div class="gpick"><h4>${T('New group chat')}</h4><p class="dim small">${T('Pick who can see it. Only people in the group can read it.')}</p>
+      ${G.players.filter(p=>p.alive&&p.seat!==mp.seat).map(p=>`<label class="chk"><input type="checkbox" data-gsel="${p.seat}" ${ui.gpick.includes(p.seat)?'checked':''}> #${p.seat} ${esc(p.name)}</label>`).join('')}</div>`;
+    foot.innerHTML=`<div class="row"><button data-cact="gcancel">${T('Cancel')}</button><button class="go" data-cact="gmake" ${ui.gpick.length?'':'disabled'}>${T('Create group')}</button></div>`;
+    return;
+  }
+  const atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<60;
+  const list=CH.msgs.filter(m=>m.ch===ui.chatCh);
+  body.innerHTML=list.length?list.map(m=>{const mine=mp&&m.from===mp.seat,p=bySeat(G,m.from);
+    return `<div class="msg${mine?' me':''}"><b>#${m.from} ${esc(p?p.name:'')}</b><span>${esc(lineText(m))}</span></div>`}).join('')
+    :`<p class="dim small" style="text-align:center;margin-top:30px">${T('No messages yet. Say something!')}</p>`;
+  if(atBottom||list.length<6)body.scrollTop=body.scrollHeight;
+  if(!mp||!mp.alive||G.over){foot.innerHTML=`<p class="dim small" style="text-align:center;margin:6px">${!mp||!mp.alive?T("Dead players can't talk."):T('The game is over.')}</p>`;return}
+  const seats=ui.chip?`<div class="cseats">${G.players.filter(p=>p.alive&&p.seat!==mp.seat).map(p=>`<button data-cseat="${p.seat}">#${p.seat}</button>`).join('')}<button data-cact="nochip">✕</button></div>`:'';
+  const draft=($('#chin')||{}).value||'';
+  foot.innerHTML=`${seats}<div class="chips">${CHIPS.map((c,i)=>`<button data-chip="${i}" class="${ui.chip===i?'on':''}">${esc(fmt(LANG==='ko'?c.t[1]:c.t[0],{n:'?'}))}</button>`).join('')}</div>
+    <form class="comp" id="chform"><input id="chin" maxlength="200" autocomplete="off" placeholder="${esc(T('Type a message…'))}" value="${esc(draft)}">
+    ${H.opt.chat==='radio'?`<button type="button" data-cact="mic" class="mic${CH.listening?' on':''}" aria-label="${esc(T('Talk'))}">🎙️</button>`:''}
+    <button class="go" type="submit">${T('Send')}</button></form>`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#chatbtn,[data-cact],[data-ctab],[data-chip],[data-cseat]');if(!t)return;
+  if(t.id==='chatbtn'){ui.chatOpen=true;renderChat();return}
+  if(t.dataset.ctab){ui.chatCh=t.dataset.ctab;ui.chip=null;renderChat();return}
+  if(t.dataset.chip){const i=+t.dataset.chip,c=CHIPS[i];if(c.seat){ui.chip=ui.chip===i?null:i;renderChat()}else sendHuman(LANG==='ko'?c.t[1]:c.t[0]);return}
+  if(t.dataset.cseat){const c=CHIPS[ui.chip];ui.chip=null;sendHuman(fmt(LANG==='ko'?c.t[1]:c.t[0],{n:t.dataset.cseat}));return}
+  const a=t.dataset.cact;
+  if(a==='close'){ui.chatOpen=false;ui.gpick=null;renderChat()}
+  else if(a==='new'){ui.gpick=[];renderChat()}
+  else if(a==='gcancel'){ui.gpick=null;renderChat()}
+  else if(a==='gmake'){
+    const mp=mePlayer(),id=newGroup([mp.seat].concat(ui.gpick),mp.seat);ui.gpick=null;ui.chatCh=id;
+    aliveBots().filter(b=>CH.chans.find(c=>c.id===id).members.includes(b.seat)).slice(0,2).forEach((b,i)=>say(b.seat,id,'gHi',{},1500+i*1500));
+    renderChat();
+  }
+  else if(a==='nochip'){ui.chip=null;renderChat()}
+  else if(a==='mic'){micToggle()}
+});
+document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.gsel;if(s&&ui.gpick){const n=+s;ui.gpick=e.target.checked?ui.gpick.concat(n):ui.gpick.filter(x=>x!==n);renderChat()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='chform')return;e.preventDefault();const i=$('#chin');const v=i.value;i.value='';sendHuman(v)});
+
+/* ---------- Try it alone: setup screen ---------- */
+const DIFFS=[['easy','Easy','Bots make lots of mistakes.'],['normal','Normal','Suggested. Bots are fair.'],['hard','Hard','Bots rarely slip up.'],['impossible','Impossible','Bots never make mistakes.']];
+function soloSetup(){
+  const o=H.opt;
+  app.innerHTML=`<section class="home" style="padding-top:20px">
+  <h1 style="font-size:44px">${T('Try it alone')}</h1>
+  <div class="panel" style="text-align:left">
+    <h3>${T('Difficulty')}</h3>
+    <div class="seg">${DIFFS.map(d=>`<button data-sopt="diff" data-v="${d[0]}" class="${o.diff===d[0]?'on':''}"><b>${T(d[1])}</b><span>${T(d[2])}</span></button>`).join('')}</div>
+    <label for="spn" style="margin-top:14px;display:block;font-weight:600">${T('Players (you + bots)')}</label>
+    <select id="spn">${[8,9,10,11,12].map(n=>`<option value="${n}" ${o.n===n?'selected':''}>${T('{n} players',{n})}</option>`).join('')}</select>
+    <h3 style="margin-top:16px">${T('Chat')}</h3>
+    <div class="seg two">
+      <button data-sopt="chat" data-v="text" class="${o.chat==='text'?'on':''}"><b>💬 ${T('Text mode')}</b><span>${T('You and the bots type messages.')}</span></button>
+      <button data-sopt="chat" data-v="radio" class="${o.chat==='radio'?'on':''}"><b>📻 ${T('Radio mode')}</b><span>${T('Bots talk out loud. Tap the mic to talk back. Needs your microphone.')}</span></button>
+    </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="sgr" ${o.groups?'checked':''}> ${T('Bots can make group chats with you')}</label>
+    <button class="go" style="width:100%;margin-top:14px" data-act="solostart">${T('Start')}</button>
+  </div>
+  <button data-act="leave">${T('Back')}</button></section>`;
+}
+function saveOpt(){try{localStorage.setItem('pz_solo',JSON.stringify({diff:H.opt.diff,n:H.opt.n,chat:H.opt.chat,groups:H.opt.groups}))}catch(e){}}
+try{Object.assign(H.opt,{n:10,chat:'text',groups:true},JSON.parse(localStorage.getItem('pz_solo')||'{}'))}catch(e){Object.assign(H.opt,{n:10,chat:'text',groups:true})}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-sopt]');if(!t)return;
+  H.opt[t.dataset.sopt]=t.dataset.v;saveOpt();soloSetup();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='spn'){H.opt.n=+e.target.value;saveOpt()}
+  if(e.target.id==='sgr'){H.opt.groups=e.target.checked;saveOpt()}
+});
+/* ---------- SCREENS ---------- */
+const germ=(cx,cy,r,col)=>{let s='';for(let i=0;i<12;i++){const a=i*Math.PI/6,x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+(r+r*.38)*Math.cos(a),y2=cy+(r+r*.38)*Math.sin(a);
+  s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${(r*.09).toFixed(1)}" stroke-linecap="round"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(r*.11).toFixed(1)}" fill="${col}"/>`}
+  return s+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${(r*.08).toFixed(1)}"/><circle cx="${cx-r*.3}" cy="${cy-r*.2}" r="${r*.16}" fill="${col}" opacity=".6"/><circle cx="${cx+r*.25}" cy="${cy+r*.3}" r="${r*.12}" fill="${col}" opacity=".6"/>`};
+
+/* rules: [English, Korean] */
+const RULE_ITEMS=[
+[`Everyone gets a <b>seat number</b>. Sit in a circle in number order (after the last seat comes #1 again).`,`모두에게 <b>번호</b>가 주어집니다. 번호 순서대로 둥글게 앉으세요 (마지막 번호 다음은 다시 1번).`],
+[`<b>Jobs</b> (12 players): 2 Infectors, 1 Sheriff, 1 Reporter, 2 Scientists, 1 Martyr, 1 secretly <b>Immune</b> player (nobody knows, not even them) and 4 plain Citizens. The Martyr only exists with 12 players. Fewer players = fewer plain Citizens (8 to 12 players).`,`<b>직업</b> (12명일 때): 테러리스트 2명, 수사관 1명, 기자 1명, 연구원 2명, 광신도 1명, 몰래 <b>면역</b>인 사람 1명 (본인도 모릅니다), 일반 시민 4명. 광신도는 12명일 때만 나옵니다. 인원이 적을수록 일반 시민이 줄어듭니다 (8~12명).`],
+[`Tap the button to show or hide your job and your <b>secret code</b>. Type the code on the keypad to open your powers. Tap Lock to hide them again.`,`버튼을 눌러 내 직업과 <b>비밀 코드</b>를 보거나 숨기세요. 키패드에 코드를 입력하면 능력을 쓸 수 있습니다. 잠금을 누르면 다시 숨겨집니다.`],
+[`<b>The virus:</b> the Infectors pick patient zero once. Every round after that it spreads one seat further both ways. After 2 rounds of being sick, you die. Cured or Immune players block it.`,`<b>바이러스:</b> 테러리스트가 최초 감염자를 한 번 고릅니다. 그 뒤로 매 라운드 양쪽으로 한 칸씩 퍼집니다. 2라운드 동안 감염되어 있으면 죽습니다. 치료받은 사람과 면역자는 바이러스를 막습니다.`],
+[`At the end of each round everyone hears <b>how many</b> people are sick (not who!). Everyone can check themselves once per game.`,`매 라운드가 끝나면 감염자가 <b>몇 명</b>인지 알려줍니다 (누구인지는 비밀!). 모두 게임 중 한 번 자신의 감염 여부를 확인할 수 있습니다.`],
+[`When anyone dies, every phone shows their number and their job.`,`누군가 죽으면 모든 폰에 그 사람의 번호와 직업이 표시됩니다.`],
+[`A round ends when everyone taps "I'm done" or the timer runs out.`,`모두가 "대화 끝"을 누르거나 시간이 다 되면 라운드가 끝납니다.`],
+[`<b>Citizens win</b> (+1 point each) if both Infectors die or the Scientists test the Immune player twice (in total). <b>Infectors win</b> (+4 each) if everyone except them and the Immune player is dead. <b>Sheriff</b> scores when both Infectors die: 4 points by round 2, then 3, 2, 1.`,`<b>시민 승리</b> (각자 +1점): 테러리스트 둘이 모두 죽거나, 연구원들이 면역자를 (합쳐서) 두 번 검사하면 승리. <b>테러리스트 승리</b> (각자 +4점): 테러리스트와 면역자를 뺀 모두가 죽으면 승리. <b>수사관</b>은 테러리스트 둘이 모두 죽으면 점수를 얻습니다: 2라운드까지 4점, 이후 3, 2, 1점.`],
+[`The <b>Martyr</b> (12 players only) scores points if they die, whoever wins: 4 points by round 2, then 3, 2, 1 in round 5, and none from round 6.`,`<b>광신도</b> (12명일 때만)는 누가 이기든 죽으면 점수를 얻습니다: 2라운드까지 4점, 이후 3, 2, 5라운드에 1점, 6라운드부터는 0점.`],
+[`No winner after round 10 = draw.`,`10라운드까지 승자가 없으면 무승부입니다.`]];
+const rules=()=>`<details class="panel rules"><summary>${T('How to play')}</summary><ul>${RULE_ITEMS.map(x=>`<li>${LANG==='ko'?x[1]:x[0]}</li>`).join('')}</ul></details>`;
+
+function home(){
+  ui.setup=false;
+  app.innerHTML=`<section class="home">
+  <svg class="germ" viewBox="0 0 200 200" aria-hidden="true"><g class="germ-c" style="transform-origin:100px 100px">${germ(100,100,52,'#9dff5c')}</g></svg>
+  <h1>Patient Zero</h1>
+  <p class="tag">${T('A virus is creeping around the circle.')}<br>${T('Find the Infectors before it reaches you.')}</p>
+  <div class="panel">
+    <label for="nm">${T('Your name')}</label>
+    <input id="nm" maxlength="12" autocomplete="off" placeholder="${esc(T('e.g. Yujun'))}" value="${esc(me.name)}">
+    <label for="cd">${T('Room code')}</label>
+    <input id="cd" class="code-in" maxlength="4" autocomplete="off" placeholder="ABCD" value="${esc(ui.codeDraft||'')}">
+    <div class="row" style="margin-top:12px"><button class="go" data-act="join">${T('Join game')}</button></div>
+    <p class="or">${T('or')}</p>
+    <div class="row"><button data-act="host">${T('Host a new game')}</button><button data-act="solo">${T('Try it alone (bots)')}</button></div>
+  </div>${rules()}
+  <p class="dim small">${T("Every player needs their own phone. The host's phone runs the game, so the host must keep this page open.")}</p>
+  </section>`;
+}
+function readName(){const n=$('#nm');me.name=clean(n&&n.value);store.set('pz_name',me.name);if(!n||!n.value.trim()){toast('Type your name first!');return false}return true}
+
+function renderLobby(v){
+  ui.seen=null;ui.unlocked=false;ui.entry='';ui.arm=null;
+  const list=v.players.map((p,i)=>`<li><span class="${p.on?'':'off'}">${esc(p.name)}${p.on?'':' '+T('(offline)')}</span>${v.host&&i>0?`<button data-kick="${i}" aria-label="${esc(T('Remove'))} ${esc(p.name)}">${T('Remove')}</button>`:''}</li>`).join('');
+  const n=v.players.length+(v.opt&&v.opt.bots?Math.max(0,8-v.players.length):0);
+  app.innerHTML=`<section class="home" style="padding-top:20px">
+  <h1 style="font-size:44px">Patient Zero</h1>
+  <div class="panel">
+    <p class="dim" style="margin:0">${T('Room code')}</p>
+    <div class="roomcode">${esc(v.code||'…')}</div>
+    <p class="dim small" style="margin:0">${T('Friends open this page, type their name and this code.')}</p>
+  </div>
+  <div class="panel" style="text-align:left">
+    <h3>${T('Players ({n}/12)',{n:v.players.length})}</h3>
+    <ul class="plist">${list}</ul>
+    ${v.host?`
+    <label for="rm" style="margin-top:14px">${T('Round length')}</label>
+    <select id="rm">${[5,6,7,8,9,10].map(m=>`<option value="${m}" ${v.opt.roundMin===m?'selected':''}>${T('{m} minutes',{m})}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" id="bots" ${v.opt.bots?'checked':''}> ${T('Practice: fill empty seats with bots (up to 8)')}</label>
+    <button class="go" style="width:100%;margin-top:10px" data-act="start" ${n>=8&&n<=12?'':'disabled'}>${T('Start game ({n} players)',{n})}</button>
+    ${n<8?`<p class="dim small">${T('Need 8 to 12 players.')}</p>`:''}`
+    :`<p class="dim">${T('Waiting for the host to start…')}</p>`}
+  </div>
+  <button data-act="leave">${T('Leave')}</button>${rules()}</section>`;
+}
+
+function ring(v){
+  const n=v.seats.length,R=160,C0=200;let s='';
+  v.seats.forEach((p,i)=>{
+    const a=-Math.PI/2+i*2*Math.PI/n,x=C0+R*Math.cos(a),y=C0+R*Math.sin(a);
+    const mine=v.me&&v.me.seat===p.seat,pick=ui.arm&&p.alive&&(!mine||ui.arm==='cure');
+    s+=`<g class="seat${p.alive?'':' dead'}${mine?' mine':''}${pick?' pick':''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${pick?` data-seat="${p.seat}" tabindex="0" role="button" aria-label="${esc(T('Seat {n} {name}',{n:p.seat,name:p.name}))}"`:''}>
+      <circle class="b" r="27"/><text class="num" y="8">${p.seat}</text><text class="nm" y="46">${esc(p.name.slice(0,9))}</text>
+      ${p.alive?'':`<path class="x" d="M-17-17L17 17M17-17L-17 17"/><text class="rl" y="-34">${esc(RS(p.role))}</text>`}
+      ${p.alive&&p.ready&&v.phase==='play'?'<circle class="rd" cx="21" cy="-21" r="6"/>':''}</g>`;
+  });
+  const sick=v.lastSick==null?'?':v.lastSick;
+  return `<svg class="ring" viewBox="-40 -40 480 480" role="img" aria-label="${esc(T('Seat circle'))}">
+    <g class="germ-c">${germ(200,200,54,v.lastSick?'#ff4545':'#9dff5c')}</g>
+    <text x="200" y="206" text-anchor="middle" style="font:800 40px Rubik,sans-serif;fill:#fff">${sick}</text>
+    <text x="200" y="232" text-anchor="middle" style="font:600 14px Rubik,sans-serif;fill:#c9d6cc">${T('sick')}</text>${s}</svg>`;
+}
+
+function mePanel(v){
+  const m=v.me;
+  if(!m)return `<section class="panel"><h3>${T('Game screen')}</h3><p class="dim" style="margin:0">${T('This device is only showing the game. Players use their own phones.')}</p></section>`;
+  const card=`<button class="peek" data-peek aria-pressed="${ui.peek?'true':'false'}">${T(ui.peek?'Tap to hide your secret job':'Tap to see your secret job')}</button>
+    <div class="card ${m.role}${ui.peek?' show':''}"><p class="dim" style="margin:0">${T('Your job')} · ${esc(RT(m.role))}</p><h2>${esc(RN(m.role))}</h2>
+    <p>${esc(RD(m.role))}</p>${m.partner?`<p>${T('Your partner:')} <b>${esc(m.partner)}</b></p>`:''}
+    <p class="dim" style="margin:0">${T('Secret code')}</p><div class="code">${esc(m.code)}</div></div>`;
+  let body='';
+  if(!m.alive)body=`<p style="color:var(--blood);font-weight:700">${T('You are dead. You can still watch, but no talking about your secrets!')}</p>`;
+  else if(v.phase==='over')body='';
+  else if(!ui.unlocked){
+    body=`<div id="padwrap"><p class="dim" style="text-align:center;margin:14px 0 0">${T('Type your secret code to open your powers')}</p>
+      <div class="pad-disp">${'●'.repeat(ui.entry.length)}${'○'.repeat(4-ui.entry.length)}</div>
+      <div class="pad">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button data-key="${k}" aria-label="${esc(k==='C'?T('Clear'):k==='⌫'?T('Delete'):k)}">${k}</button>`).join('')}</div></div>`;
+  }else{
+    body=`<div class="row" style="margin:14px 0 8px;justify-content:space-between"><b style="flex:none">${T('Your powers')}</b><button data-act="lock" style="flex:none">${T('Lock')}</button></div>
+      <div class="pows">${m.powers.map(p=>{const P=POW[p.k];return `<button class="pow ${p.k}" data-pow="${p.k}" ${p.left?'':'disabled'}><b>${T(P.label)}</b><span>${p.perRound?T('Once per round.'):T(P.hint)}${p.left?'':' '+T('(used)')}</span></button>`}).join('')}</div>
+      ${m.notes.length?`<p style="margin:14px 0 0;font-weight:700">${T('Your secret notes')}</p><ul class="notes">${m.notes.slice().reverse().map(n=>`<li><span class="dim small">R${n.r}</span> ${esc(tr(n.text))}</li>`).join('')}</ul>`:''}`;
+  }
+  return `<section class="panel"><div class="who"><div class="big">#${m.seat}</div><div><b>${esc(m.name)}</b><br><span class="dim small">${m.alive?T('Alive'):T('Dead')}</span></div></div>${card}${body}</section>`;
+}
+
+function overPanel(v){
+  if(!v.over)return '';
+  const w=v.over.winner,head=w==='cit'?T('Citizens win!'):w==='inf'?T('Infectors win!'):T('Draw!');
+  return `<section class="panel"><h2 class="win" style="color:${w==='inf'?'var(--blood)':w==='cit'?'var(--tox)':'var(--gold)'}">${head}</h2>
+  <p style="text-align:center;margin-top:0">${esc(tr(v.over.reason))}</p>
+  <table class="res"><thead><tr><th>#</th><th>${T('Name')}</th><th>${T('Job')}</th><th style="text-align:right">${T('Points')}</th></tr></thead><tbody>
+  ${v.over.rows.map(r=>`<tr class="${r.id?'me':''}"><td>${r.seat}</td><td>${esc(r.name)}${r.alive?'':' <span class="dim">'+T('(dead)')+'</span>'}</td><td>${esc(RN(r.role))}</td><td class="pts">${r.pts}</td></tr>`).join('')}
+  </tbody></table>${v.host?`<button class="go" style="width:100%;margin-top:14px" data-act="again">${T('Play again (back to lobby)')}</button>`:`<p class="dim small">${T('Waiting for the host to start a new game…')}</p>`}<button data-act="exit" style="width:100%;margin-top:10px">${T('Back to home screen')}</button></section>`;
+}
+
+function rosterPanel(v){
+  return `<section class="panel"><h3>${T('Seat list')}</h3><p class="dim small" style="margin:0 0 8px">${T("Everyone's number. Sit in this order, and say numbers out loud when you talk.")}</p><ul class="roster">${v.seats.map(p=>{const mine=v.me&&v.me.seat===p.seat;
+  return `<li class="${p.alive?'':'dead'}${mine?' mine':''}"><b>#${p.seat}</b> ${esc(p.name)}${mine?' '+T('(you)'):''}${p.alive?'':` <span class="rj">${esc(RS(p.role))}</span>`}</li>`}).join('')}</ul></section>`;
+}
+function logPanel(v){
+  const items=v.log.slice().reverse().map(l=>`<li class="${l.kind}"><span class="r">R${l.r}</span>${esc(tr(l.text))}</li>`).join('');
+  return `<section class="panel"><h3>${T('News')}</h3><ul class="log">${items}</ul></section>`;
+}
+
+function foot(v){
+  if(v.phase!=='play')return '';
+  const m=v.me;let s='';
+  if(m&&m.alive)s+=`<button class="rdy ${m.ready?'':'go'}" data-act="ready">${m.ready?T('Waiting for others… (tap to undo)'):T("I'm done talking: end round")} · ${v.ready}/${v.need}</button>`;
+  else s+=`<div class="rdy dim" style="text-align:center">${T('{a}/{b} players ready',{a:v.ready,b:v.need})}</div>`;
+  if(v.botsBusy)s+=`<div class="rdy dim small" style="text-align:center">${T('🤖 Bots are still doing their jobs…')}</div>`;
+  if(v.host)s+=`<button data-act="hostend">${T('End round now')}</button><button data-act="hostadd">${T('+1 minute')}</button>`;
+  return `<div class="foot"><div class="in">${s}</div></div>`;
+}
+
+function render(v){
+  ui.v=v;
+  if(v.phase==='lobby')return renderLobby(v);
+  const key=v.me?v.me.code:'screen';
+  if(ui.gameKey!==key){ui.gameKey=key;ui.unlocked=false;ui.entry='';ui.arm=null;ui.seen=null;
+    if(v.me)ui.q.push({kind:'count',kicker:'THE GAME BEGINS',title:MSG('You are #{n}',{n:v.me.seat}),line:"Everyone's numbers are in the circle and the Seat list.",sub:'Sit in number order.'})}
+  handleAlerts(v);
+  ui.endsLocal=Date.now()+v.remaining;
+  if(ui.arm&&!(v.me&&v.me.powers.some(p=>p.k===ui.arm&&p.left)))ui.arm=null;
+  const arm=ui.arm?`<div class="armbar"><span>${T(POW[ui.arm].tap)}</span><button data-act="disarm">${T('Cancel')}</button></div>`:'';
+  app.innerHTML=`<header class="top"><span class="brand">Patient Zero</span><span class="rnd">${T('Round {r}',{r:v.round})}</span><span id="clock">--:--</span></header>
+    ${overPanel(v)}${arm}${ring(v)}<p class="hint dim">${T('Green dot = done talking. Middle number = sick people at the last count.')}</p>
+    ${mePanel(v)}${rosterPanel(v)}${logPanel(v)}${rules()}${v.host&&v.phase==='play'?`<button data-act="quit" style="width:100%;margin-bottom:10px">${T('End game for everyone')}</button>`:''}<button data-act="exit" style="width:100%">${v.phase==='over'?T('Back to home screen'):T('Leave game')}</button>${foot(v)}`;
+  tick();renderChat();
+}
+
+function tick(){
+  const c=$('#clock');if(!c||!ui.v)return;
+  if(ui.v.phase!=='play'){c.textContent=T('Done');c.classList.remove('late');return}
+  const ms=Math.max(0,ui.endsLocal-Date.now()),s=Math.ceil(ms/1000);
+  c.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  c.classList.toggle('late',s<=30);
+}
+setInterval(tick,500);
+
+/* ---------- pop-ups ---------- */
+function handleAlerts(v){
+  const max=v.alerts.reduce((a,x)=>Math.max(a,x.id),0);
+  if(ui.seen===null){ui.seen=max;showNext();return}
+  for(const a of v.alerts)if(a.id>ui.seen)ui.q.push(a);
+  ui.seen=Math.max(ui.seen,max);
+  showNext();
+}
+function showNext(){
+  const ov=$('#ov');if(!ov.hidden||!ui.q.length)return;
+  const a=ui.q.shift();
+  ov.className='ov '+a.kind+(a.kind==='over'&&a.win?' win':'');
+  ov.querySelector('.ovk').textContent=tr(a.kicker);
+  ov.querySelector('.ovt').textContent=tr(a.title);
+  ov.querySelector('.ovl').textContent=tr(a.line);
+  ov.querySelector('.ovs').textContent=tr(a.sub);
+  ov.hidden=false;$('#ovok').focus();
+  sound(a.kind==='death'?'death':'bell');
+}
+$('#ovok').onclick=()=>{$('#ov').hidden=true;showNext()};
+function ask(title,sub,yes,cb){$('#dlgt').textContent=title;$('#dlgs').textContent=sub||'';$('#dlgy').textContent=yes||T('Yes');ui.ask=cb;$('#dlg').hidden=false;$('#dlgn').focus()}
+$('#dlgn').onclick=()=>{$('#dlg').hidden=true;ui.ask=null};
+$('#dlgy').onclick=()=>{$('#dlg').hidden=true;const f=ui.ask;ui.ask=null;f&&f()};
+
+/* ---------- language ---------- */
+function applyLang(redraw){
+  document.documentElement.lang=LANG;
+  $('#lang').setAttribute('aria-label',T('Language'));
+  $('#ovok').textContent=T('OK');$('#dlgn').textContent=T('No');
+  if(redraw){const nm=$('#nm'),cd=$('#cd');if(nm)me.name=nm.value;if(cd)ui.codeDraft=cd.value;
+    if(ui.v)render(ui.v);else if(!mode)(ui.setup?soloSetup():home());renderChat()}
+}
+function setLang(l){LANG=l;try{localStorage.setItem('pz_lang',l)}catch(e){}applyLang(true)}
+
+/* ---------- taps ---------- */
+function pickSeat(seat){
+  const v=ui.v,p=v.seats.find(s=>s.seat===seat),k=ui.arm;if(!p||!k)return;
+  ask(T(POW[k].ask,{seat}),p.name,T(POW[k].label),()=>{ui.arm=null;send(k,seat)});
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-key],[data-pow],[data-seat],[data-kick],[data-peek]');if(!t)return;
+  if('peek' in t.dataset){setPeek(!ui.peek);return}
+  if(t.dataset.seat){pickSeat(+t.dataset.seat);return}
+  if(t.dataset.kick){const i=+t.dataset.kick,p=H.lobby[i];if(p){const c=H.conns[p.id];if(c){try{c.send({t:'err',m:'The host removed you.'})}catch(_){};delete H.conns[p.id]}H.lobby.splice(i,1);push()}return}
+  if(t.dataset.key){
+    const k=t.dataset.key;
+    if(k==='C')ui.entry='';else if(k==='⌫')ui.entry=ui.entry.slice(0,-1);else if(ui.entry.length<4)ui.entry+=k;
+    if(ui.entry.length===4){
+      if(ui.v.me&&ui.entry===ui.v.me.code){ui.unlocked=true;ui.entry='';render(ui.v);return}
+      ui.entry='';render(ui.v);const w=$('#padwrap');w&&w.classList.add('shake');toast('Wrong code');return;
+    }
+    render(ui.v);return;
+  }
+  if(t.dataset.pow){
+    const k=t.dataset.pow;
+    if(k!=='check'){ui.arm=k;render(ui.v);window.scrollTo({top:0,behavior:'smooth'})}
+    else ask(T('Check yourself?'),T('You can only do this once per game.'),T('Check'),()=>send(k));
+    return;
+  }
+  const a=t.dataset.act;
+  if(a==='join'){if(!readName())return;const c=($('#cd').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4)return toast('Room codes have 4 letters.');joinGame(c)}
+  else if(a==='host'){if(readName())hostCreate(false)}
+  else if(a==='solo'){if(readName()){ui.setup=true;soloSetup()}}
+  else if(a==='solostart'){ui.setup=false;if(H.opt.chat==='radio')askMic();hostCreate(true)}
+  else if(a==='start'){startGame()}
+  else if(a==='leave'){ui.setup=false;leave()}
+  else if(a==='lang'){setLang(LANG==='ko'?'en':'ko')}
+  else if(a==='exit'){
+    if(ui.v&&ui.v.phase==='play')ask(T('Leave the game?'),mode==='host'&&!H.solo?T('You are the host, so the game ends for everyone.'):T('You will not be able to rejoin as the same player.'),T('Leave'),leave);
+    else leave();
+  }
+  else if(a==='lock'){ui.unlocked=false;render(ui.v)}
+  else if(a==='disarm'){ui.arm=null;render(ui.v)}
+  else if(a==='ready'){send('ready')}
+  else if(a==='hostend'){ask(T('End this round now?'),'',T('End round'),()=>{if(H.G)hostEndRound()})}
+  else if(a==='hostadd'){if(H.G){H.G.endsAt+=60000;push()}}
+  else if(a==='again'){if(H.solo){startGame()}else{H.G=null;push()}}
+  else if(a==='quit'){ask(T('End the game for everyone?'),'',T('End game'),()=>{if(H.G){finish(H.G,'draw',MSG('The host ended the game.'));push()}})}
+});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-seat]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickSeat(+t.dataset.seat)}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='rm'){H.opt.roundMin=+e.target.value;push()}
+  if(e.target.id==='bots'){H.opt.bots=e.target.checked;push()}
+});
+function setPeek(on){
+  ui.peek=on;
+  const c=$('.card'),b=$('[data-peek]');
+  if(c)c.classList.toggle('show',on);
+  if(b){b.textContent=T(on?'Tap to hide your secret job':'Tap to see your secret job');b.setAttribute('aria-pressed',on?'true':'false')}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ui.peek)setPeek(false)});
+
+/* ---------- start ---------- */
+const saved=store.get('pz_join');
+applyLang(false);
+if(saved&&me.name)joinGame(saved);else home();
+window.__pz={H,ui,render,hostCreate,me,setLang,T,tr};
+}
+</script>
+</body>
+</html>
